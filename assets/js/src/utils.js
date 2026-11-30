@@ -32,6 +32,30 @@ export function doAction(action, extra) {
 }
 
 /**
+ * Execute a prepared query object (Library item, history entry or refresh).
+ *
+ * The query object is the only replayable representation: nothing here rebuilds
+ * a statement from the display string, and the server re-validates the object
+ * before running it.
+ *
+ * @param {Object} item Insight, history entry or Library item.
+ * @return {Promise<Object>} Parsed JSON response.
+ */
+export function executeQuery(item) {
+	var config = item.render_config || item;
+	var envelope = {
+		query: item.query,
+		type: config.type || item.type || 'answer',
+		chart_config: config.chart_config || null,
+		list_config: config.list_config || null,
+		answer_text: config.answer_text || '',
+		title: config.title || item.title || '',
+	};
+
+	return doAction('execute_query', { insight: JSON.stringify(envelope) });
+}
+
+/**
  * Global data shortcut.
  */
 
@@ -86,8 +110,8 @@ export var SUGGESTED_PROMPTS = [
 
 /**
  * Pre-built library items loaded from the server.
- * Each item has the full AI-response format: id, question, sql, type,
- * title, chart_config, list_config, answer_text.
+ * Each item has the full AI-response format: id, question, query (version,
+ * template, params), type, title, chart_config, list_config, answer_text.
  */
 export var LIBRARY_ITEMS = data.libraryItems || [];
 
@@ -120,8 +144,10 @@ export var ERROR_MESSAGES = {
 	FORBIDDEN: __('This action is not allowed. I can only answer questions about your store data \u2014 I cannot modify or delete anything.', 'siphon-store-analytics-for-woocommerce'),
 	OUT_OF_SCOPE: __('I can only help with WooCommerce store questions. Try asking about sales, products, orders, or customers.', 'siphon-store-analytics-for-woocommerce'),
 	NOT_WOOCOMMERCE: __('I only work with WooCommerce store data. That request involves non-store content I cannot access.', 'siphon-store-analytics-for-woocommerce'),
-	SQL_VALIDATION: __('The generated query could not be validated for safety.', 'siphon-store-analytics-for-woocommerce'),
-	QUERY_ERROR: __('The query ran into a database error. Please try rephrasing your question.', 'siphon-store-analytics-for-woocommerce'),
+	QUERY_INVALID: __('The generated query was rejected by the safety checks. Try rephrasing the question.', 'siphon-store-analytics-for-woocommerce'),
+	QUERY_PREPARE_FAILED: __('The query could not be prepared for execution. Try rephrasing the question.', 'siphon-store-analytics-for-woocommerce'),
+	QUERY_DB_ERROR: __('The query ran into a database error. Please try rephrasing your question.', 'siphon-store-analytics-for-woocommerce'),
+	HISTORY_LEGACY: __('This insight was created by an older version of the plugin. Ask the question again to regenerate it.', 'siphon-store-analytics-for-woocommerce'),
 };
 
 /**

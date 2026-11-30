@@ -8,9 +8,12 @@
  *    the history option holds SQL questions; autoloading either of them puts
  *    them in memory on every front-end, REST and cron request, and in every
  *    options cache and backup dump.
- * 2. History keeps the query and its presentation config, never the result
- *    rows. A stored answer can contain customer names, emails and addresses;
- *    replaying it re-executes the SQL instead (same path as a Library item).
+ * 2. History keeps the query object and its presentation config, never the
+ *    result rows. A stored answer can contain customer names, emails and
+ *    addresses; replaying it re-executes the query instead (same path as a
+ *    Library item). Query *parameters* are stored, so unlike result rows they
+ *    can themselves contain personal data (a customer email, for instance);
+ *    the history option is therefore never autoloaded.
  *
  * @package SILC_WooInsight_AI
  */
@@ -36,8 +39,10 @@ class SILC_WIA_Storage {
 
 	/**
 	 * Current storage layout version.
+	 *
+	 * 3: entries carry the versioned query object instead of a SQL string.
 	 */
-	const STORAGE_VERSION = '2';
+	const STORAGE_VERSION = '3';
 
 	/**
 	 * How many history entries to keep.
@@ -168,13 +173,13 @@ class SILC_WIA_Storage {
 			return;
 		}
 
-		// 1. Drop result rows that older versions wrote into the history.
+		// 1. Reduce every stored entry to the current layout.
 		$history = self::get_history();
 		$clean   = array();
 
 		foreach ( $history as $entry ) {
 			if ( is_array( $entry ) ) {
-				$clean[] = self::strip_stored_rows( $entry );
+				$clean[] = self::normalize_entry( $entry );
 			}
 		}
 
@@ -190,21 +195,39 @@ class SILC_WIA_Storage {
 	}
 
 	/**
-	 * Reduce a history entry stored by an older version to metadata only.
+	 * Normalize one history entry to the current layout.
 	 *
-	 * Those entries carried the rendered result payload (rows, chart data,
-	 * formatted answer). The presentation config they kept was already
-	 * post-render, so it cannot be replayed; the entry falls back to the
-	 * default rendering of its result type instead.
+	 * An entry written by the current version keeps its query object and its
+	 * pre-render presentation config. Any older entry carried a SQL string and
+	 * either post-render config or no config at all; it loses the statement
+	 * (executing it is what the query contract forbids) and is flagged so the
+	 * dashboard asks the user to regenerate it. It is never overwritten with a
+	 * guessed query and never silently sent to the AI.
 	 *
 	 * @param array $entry Stored history entry.
 	 * @return array
 	 */
-	private static function strip_stored_rows( array $entry ): array {
-		$keep = array( 'id', 'question', 'title', 'type', 'sql', 'sql_time_ms', 'rows_returned', 'time' );
+	private static function normalize_entry( array $entry ): array {
+		$keep = array( 'id', 'question', 'title', 'type', 'sql_time_ms', 'rows_returned', 'time' );
 		$out  = array();
 
 		foreach ( $keep as $key ) {
+			if ( array_key_exists( $key, $entry ) ) {
+				$out[ $key ] = $entry[ $key ];
+			}
+		}
+
+		$query = $entry['query'] ?? null;
+
+		if ( ! is_array( $query ) ) {
+			$out['requires_regeneration'] = true;
+
+			return $out;
+		}
+
+		$out['query'] = $query;
+
+		foreach ( array( 'chart_config', 'list_config', 'answer_text' ) as $key ) {
 			if ( array_key_exists( $key, $entry ) ) {
 				$out[ $key ] = $entry[ $key ];
 			}

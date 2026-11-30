@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "test",
+    "test": "php tests/run-tests.php",
     "build": "webpack --config webpack.config.js",
     "lint": "eslint assets/js/src",
     "dist": "node scripts/build-dist.js",

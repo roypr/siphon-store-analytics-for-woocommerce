@@ -32,20 +32,21 @@ Stop clicking through endless admin screens and exporting CSVs. A question produ
 
 1. Choose how the plugin reaches an AI model: the **WordPress AI Client** (WordPress 7.0+, connect a provider under Settings → Connectors) or your own API key (OpenAI, Claude, OpenRouter, DeepSeek, Groq, Mistral, xAI, or any OpenAI-compatible endpoint such as Azure, Ollama, LocalAI or vLLM)
 2. Ask a question in plain English
-3. The AI generates a structured JSON response containing a SQL query and display configuration
-4. The SQL runs against your local WooCommerce database — securely validated and restricted to SELECT-only
+3. The AI generates a structured JSON response containing a query template with ordered parameters, plus the display configuration
+4. The template is checked against a strict SELECT-only subset, then every value is bound with `$wpdb->prepare()` before the statement runs against your local WooCommerce database
 5. Results render instantly as a chart, list, or answer
 
 = Features =
 
-* **Full AI Pipeline** — Natural language → SQL → execute → visualize, all in one click
+* **Full AI Pipeline** — Natural language → prepared query → execute → visualize, all in one click
 * **WordPress AI Client (WordPress 7.0+)** — The default backend on modern WordPress. Connect a provider once under Settings → Connectors and the plugin generates insights without storing any API key of its own
 * **30 Built-In Library Queries** — Works out of the box without an API key. Browse pre-built insights for revenue, orders, customers, inventory, and more
 * **BYOK (Bring Your Own Key)** — Kept as the fallback and as the only path on older WordPress, for self-hosted models and when AI is disabled site-wide: OpenAI, Claude (Anthropic), OpenRouter, DeepSeek, Groq, Mistral, xAI, plus Azure OpenAI, Ollama, LocalAI, vLLM and any OpenAI-compatible endpoint
 * **Reasoning Model Support** — Detects and handles reasoning models (o-series, GPT-5/6, DeepSeek, Claude extended thinking) with correct parameter mapping; a Reasoning effort setting lets you choose how hard the model thinks
 * **Auto-Detected Schema** — Dynamically discovers your WooCommerce tables and columns, HPOS-aware
-* **Strict SQL Validation** — SELECT-only whitelist; all DML/DDL statements blocked; every table reference checked against a whitelist of known WooCommerce and WordPress tables
-* **Credential Columns Never Exposed** — Password hashes, activation keys and session token meta are removed from the schema sent to the AI and are rejected by the validator
+* **Strict SQL Validation** — SELECT-only subset, parsed rather than pattern-matched: all DML/DDL statements blocked, every table reference at every nesting level (joins, comma joins, subqueries, CTEs) checked against a whitelist of known WooCommerce tables, `SELECT *` rejected
+* **Prepared Execution** — The AI returns a versioned template plus ordered parameters; values are always bound with `$wpdb->prepare()`, and a template that leaves the supported subset is rejected instead of executed
+* **Credential Columns Never Exposed** — Password hashes, activation keys and session token meta are removed from the schema sent to the AI and are rejected by the validator, including when they appear as parameter values
 * **Cache Layer** — Configurable result caching reduces duplicate API calls
 * **History Panel** — Revisit past insights without regenerating
 * **Refresh Button** — Re-execute a stored query against live data without calling the AI again
@@ -65,12 +66,13 @@ Stop clicking through endless admin screens and exporting CSVs. A question produ
 
 * Only database schema metadata (table and column names) is sent to the AI provider you configure — never row-level customer, order, or payment data
 * Password hashes, activation keys and session tokens are not included in the schema and cannot be queried
-* SQL queries are validated against a strict whitelist of known tables
+* Every query is parsed against a documented SELECT-only subset before it runs; every table reference is checked against a whitelist of known WooCommerce tables, `SELECT *` is rejected, and a top-level row limit is mandatory
+* Values never appear in the SQL text: the AI returns a template plus ordered parameters, and the values are bound with `$wpdb->prepare()` at execution time
 * Only SELECT statements are permitted — no INSERT, UPDATE, DELETE, DROP, or multi-statement queries
 * All AJAX endpoints require the `manage_woocommerce` capability and a valid nonce
 * The API key is stored in your site database (in an option that is not autoloaded) and is never printed into the dashboard page. When the WordPress AI Client backend is selected, the plugin stores no API key at all — the connector set up under Settings → Connectors handles it
 * Requests to the AI provider go to the API URL you enter and must use HTTPS; plain HTTP is only accepted for local endpoints such as `http://localhost:11434/v1`. No other external requests are made
-* Generated insights keep the question, the SQL and the display settings so they can be re-run — the result rows are not stored. The rendered answer is cached for the duration set under Cache Duration
+* Generated insights keep the question, the query template and its parameters, and the display settings so they can be re-run — the result rows are not stored. Query parameters can themselves contain personal data (for example an email address typed into a question), so the history option is never autoloaded. The rendered answer is cached for the duration set under Cache Duration
 * Uninstalling removes the settings, the history, the cached results and the legacy options this plugin created
 
 == External services ==
@@ -186,11 +188,11 @@ Any current chat model works. Each provider's default model is preselected in Se
 
 = What happens to failed queries? =
 
-Invalid SQL is caught by the validator before execution. Empty results show a friendly message. Errors are displayed inline so you can refine your question.
+An invalid query template is rejected before execution. Empty results show a friendly message. Errors are displayed inline so you can refine your question.
 
 = Does this work with HPOS? =
 
-Yes. Order-level insights read the WooCommerce Analytics lookup tables (`wc_order_stats`, `wc_order_product_lookup`, `wc_customer_lookup`), which WooCommerce populates in both HPOS and legacy post-based order storage. The plugin also detects the active order storage backend when building the schema it sends to the AI, and can supply backend-specific SQL for any item that needs to read the order storage directly.
+Yes. Order-level insights read the WooCommerce Analytics lookup tables (`wc_order_stats`, `wc_order_product_lookup`, `wc_customer_lookup`), which WooCommerce populates in both HPOS and legacy post-based order storage. The plugin also detects the active order storage backend when building the schema it sends to the AI, and can supply backend-specific query variants for any item that needs to read the order storage directly.
 
 = Why are some Library items missing? =
 
@@ -207,6 +209,11 @@ Results are cached (configurable TTL, default 1 hour) to avoid redundant API cal
 == Changelog ==
 
 = 3.3.0 =
+* 🔒 Generated insights now return a versioned query template plus ordered parameters instead of a SQL string; every value is bound with `$wpdb->prepare()` at execution time
+* 🔒 New fail-closed SQL analyzer: the template is tokenized and parsed, so tables are enumerated at every nesting level (joins, comma joins, subqueries, CTEs), `SELECT *` is rejected, and a top-level `LIMIT %d` is required
+* 🔒 Fixes the reported comma-join table bypass and `SELECT *` exposure; identifiers, parameter values and row limits are all checked before anything reaches the database
+* 🔒 The `silc_wia_execute_query` endpoint accepts only the query object; history entries from older versions are flagged for regeneration instead of being re-executed
+* 📝 Privacy text explains that stored query parameters can contain personal data
 * Identity change — Plugin identity changed from Store Insights for WooCommerce to Siphon Store Analytics for WooCommerce
 * 🤖 AI now uses the WordPress AI Client by default on WordPress 7.0+ — connect a provider under Settings → Connectors and no API key is stored by the plugin
 * 🔑 Bring-your-own-key is kept as a fallback, not removed: still the only path on older WordPress, for self-hosted models (Ollama, LocalAI, vLLM, LM Studio) and when AI is disabled with `WP_AI_SUPPORT`

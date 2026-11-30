@@ -55,13 +55,37 @@ export function renderSqlPanel(props) {
 
 	var parts = [];
 	var insightData = props.insightData;
+	var query = insightData.query;
 
-	// SQL query.
-	if (insightData.sql) {
+	// The interpolated statement is for reading only: the executable unit is
+	// the template + params pair below, and replay never parses this string.
+	if (insightData.sql_display) {
 		parts.push(
-			el('div', { key: 'sql-label', style: { fontSize: '12px', fontWeight: 600, color: '#787c82', marginBottom: '6px' } }, __('SQL Query', 'siphon-store-analytics-for-woocommerce')),
-			el('div', { key: 'sql', className: 'silc-wia-sql-display' }, insightData.sql)
+			el('div', { key: 'sql-label', style: { fontSize: '12px', fontWeight: 600, color: '#787c82', marginBottom: '6px' } }, __('SQL Query (display only)', 'siphon-store-analytics-for-woocommerce')),
+			el('div', { key: 'sql', className: 'silc-wia-sql-display' }, insightData.sql_display)
 		);
+	}
+
+	// The replayable representation: template + ordered parameters.
+	if (query && query.template) {
+		parts.push(
+			el('div', { key: 'template-label', style: { fontSize: '12px', fontWeight: 600, color: '#787c82', margin: '12px 0 6px' } }, __('Query template', 'siphon-store-analytics-for-woocommerce')),
+			el('div', { key: 'template', className: 'silc-wia-sql-display' }, query.template)
+		);
+
+		if (Array.isArray(query.params) && query.params.length > 0) {
+			parts.push(
+				el('div', { key: 'params-label', style: { fontSize: '12px', fontWeight: 600, color: '#787c82', margin: '12px 0 6px' } }, __('Parameters', 'siphon-store-analytics-for-woocommerce')),
+				el('div', { key: 'params', className: 'silc-wia-sql-display' },
+					query.params.map(function (value, index) {
+						return el('div', { key: index },
+							el('strong', null, (index + 1) + ':'), ' ',
+							typeof value === 'string' ? JSON.stringify(value) : String(value)
+						);
+					})
+				)
+			);
+		}
 	}
 
 	// Execution meta.
@@ -126,6 +150,11 @@ export function renderHistoryPanel(props) {
 
 			var displayTitle = item.title || item.question || __('(Unknown)', 'siphon-store-analytics-for-woocommerce');
 
+			// Entries created before the query object existed cannot be replayed;
+			// they stay visible with the question and title so the user can ask
+			// again.
+			var canReplay = !!item.query;
+
 			// The raw type is an API value; the meta line shows its label.
 			var metaText = getTypeLabel(item.type);
 			if (item.sql_time_ms) {
@@ -135,11 +164,14 @@ export function renderHistoryPanel(props) {
 			if (item.time) {
 				metaText += ' \u00B7 ' + item.time;
 			}
+			if (!canReplay) {
+				metaText += ' \u00B7 ' + __('Older entry — ask the question again to regenerate', 'siphon-store-analytics-for-woocommerce');
+			}
 
 			items.push(
 				el('div', {
 					key: item.id || idx,
-					className: 'silc-wia-history-item-panel',
+					className: 'silc-wia-history-item-panel' + (canReplay ? '' : ' silc-wia-history-item-legacy'),
 					onClick: function () { props.handleLoadHistory(item); },
 				},
 					el('div', { className: 'title-row' },

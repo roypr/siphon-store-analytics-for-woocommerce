@@ -80,20 +80,20 @@ User Question (plain English)
 │   WordPress AI Client│     (table/column names)
 │   or BYOK key        │
 │   Returns JSON:       │
-│   { sql, type,        │
+│   { query, type,      │
 │     chart_config... } │
 └──────────────────────┘
         │
         ▼
 ┌──────────────────────┐
-│   SQL Validator      │  ← SELECT-only whitelist
-│   Table whitelist    │     DML/DDL blocked
-│   Column blocklist   │     Multi-statement blocked
+│   Query Validator    │  ← Parsed SELECT-only subset
+│   Table whitelist    │     every nesting level
+│   Column blocklist   │     no SELECT *, no comments
 └──────────────────────┘
         │
         ▼
 ┌──────────────────────┐
-│   wpdb Execution     │  ← Runs locally
+│   wpdb Execution     │  ← wpdb->prepare(), local
 │   Row data stays     │
 │   on your server     │
 └──────────────────────┘
@@ -108,13 +108,16 @@ User Question (plain English)
 
 ### Security
 
-- **SELECT-only** — No INSERT, UPDATE, DELETE, DROP, ALTER, or multi-statement queries
-- **Table whitelist** — Only known WooCommerce and WordPress core tables allowed
-- **Credential columns blocked** — `user_pass`, `user_activation_key`, `post_password` and session-token meta are stripped from the schema and rejected by the validator
+- **SELECT-only, parsed** — The template is tokenized and parsed; INSERT, UPDATE, DELETE, DROP, ALTER, comments, string literals and multi-statement input are rejected before any keyword check runs
+- **Table whitelist at every level** — Every FROM/JOIN factor (including comma joins, derived tables, subqueries and CTEs) must be a fully prefixed table from the active WooCommerce schema
+- **No wildcards** — `SELECT *` and `alias.*` are rejected; `COUNT(*)` is allowed
+- **Prepared values** — The AI returns a template with ordered `%s`/`%d` parameters; values are bound with `$wpdb->prepare()`, and an unsupported placeholder or a parameter of the wrong type rejects the whole query
+- **Bounded rows** — A top-level `LIMIT %d` is mandatory and its parameter must be between 1 and 200
+- **Credential columns blocked** — `user_pass`, `user_activation_key`, `post_password`, session tokens and application passwords are stripped from the schema and rejected by the validator, including as parameter values
 - **Capability check** — `manage_woocommerce` required for all AJAX endpoints
 - **Nonce verification** — All requests validated with WordPress nonces
 - **HTTPS required** — The API key and prompt are only sent over HTTPS; plain HTTP is accepted only for local endpoints (localhost, private ranges, `.local`/`.test`, single-label hosts)
-- **No result rows stored** — History keeps the question, SQL and display config, and re-runs the query when an entry is opened; the rendered answer is cached for the configured TTL only
+- **No result rows stored** — History keeps the question, the query object and the display config, and re-runs the query when an entry is opened; the rendered answer is cached for the configured TTL only. Query parameters can contain personal data, so the history option is never autoloaded
 - **Secrets not autoloaded** — The settings option (API key) and the history option are excluded from the autoloaded options blob
 - **Clean uninstall** — Settings, history, cached results and legacy options are removed when the plugin is deleted
 
@@ -125,7 +128,7 @@ Two ways to reach a model, chosen by the **Backend** setting:
 - **WordPress AI Client** (default on WordPress 7.0+, `includes/class-ai-service-core.php`) — `wp_ai_client_prompt()` builds the same prompt, WordPress routes it to the provider connected under Settings → Connectors, and the plugin stores no API key. Guarded with `function_exists()` + `wp_supports_ai()`, so WordPress 6.5–6.x and sites with `WP_AI_SUPPORT` disabled simply fall through.
 - **Your own API key** (`includes/class-api.php`) — direct calls to a provider you configure. Kept as a first-class fallback: it is the only option before WordPress 7.0, for self-hosted models, and when AI is disabled site-wide.
 
-`includes/class-ai-service.php` routes `generate_insight()` and `test_connection()` to the active backend and adds the backend, model preference, temperature mode and reasoning effort to the cache key, so both paths share the SQL validation, execution, rendering and history code unchanged.
+`includes/class-ai-service.php` routes `generate_insight()` and `test_connection()` to the active backend and adds the backend, model preference, temperature mode and reasoning effort to the cache key, so both paths share the query validation, prepared execution, rendering and history code unchanged.
 
 Both backends use the same Model, Temperature and Reasoning effort settings, with one difference in meaning:
 
@@ -224,6 +227,9 @@ npm run build
 # Lint
 npm run lint
 
+# Query contract, SQL-policy and Library tests (no WordPress needed)
+npm test
+
 # Build the WordPress.org distribution folder (dist/)
 npm run dist
 ```
@@ -236,7 +242,7 @@ The React dashboard is built with `@wordpress/element` and `@wordpress/component
 
 - **JS strings:** strings that come from PHP are translatable through the `silcWiaData.l10n` object (~32 keys). Prose that originates in the JS bundle itself — walkthrough steps, settings help text, empty-state copy — is still hardcoded English. Moving it to `wp.i18n` is a follow-up.
 - **PHP 7.4:** `Requires PHP: 7.4` is declared, but the development environment runs PHP 8.2. A real 7.4 run is still required before submitting.
-- **Free-form SQL:** the plugin's core feature is executing AI-generated SQL. The validator (`includes/class-sql-validator.php`) enforces SELECT-only, a table whitelist, and a keyword blocklist, and `execute()` documents why `$wpdb->prepare()` cannot apply. Expect a reviewer question and keep that explanation intact.
+- **AI-controlled query structure:** the plugin's core feature is executing AI-generated SELECT statements. The AI returns a versioned *template + parameters* object, and `includes/class-sql-validator.php::execute()` is the single boundary that validates the contract, parses the SQL subset (`includes/class-sql-parser.php`), authorizes every table, bounds the row limit and then binds values with `$wpdb->prepare()`. `tests/run-tests.php` proves the known bypasses never reach the database. Expect a reviewer to keep probing the parser, so extend the test list with every reported case.
 
 ---
 

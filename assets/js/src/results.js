@@ -448,8 +448,9 @@ export function renderResult(props) {
 			el('div', { key: 'title', className: 'silc-wia-result-title' }, resolvedTitle)
 		);
 	}
-	// Refresh button.
-	if (insightData.sql) {
+	// Refresh button. Only a query object can be replayed, so its presence —
+	// never the display string — decides whether the button is offered.
+	if (insightData.query) {
 		titleBarItems.push(
 			el(Button, {
 				key: 'refresh',
@@ -485,7 +486,7 @@ export function renderResult(props) {
 	var type = insightData.type || 'answer';
 
 	// Metadata bar.
-	if (insightData.sql) {
+	if (insightData.query) {
 		var metaItems = [];
 		if (insightData.sql_time_ms) {
 			/* translators: %s: query execution time in milliseconds. */

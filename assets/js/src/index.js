@@ -19,6 +19,7 @@ import {
 	coreAiSupported,
 	connectorsUrl,
 	getErrorMessage,
+	executeQuery,
 } from './utils.js';
 
 import {
@@ -246,7 +247,7 @@ function WooInsightDashboard() {
 	}, []);
 
 	var handleRefresh = useCallback(function (insightData) {
-		if (!insightData || !insightData.sql) return;
+		if (!insightData || !insightData.query) return;
 
 		// Destroy existing chart.
 		if (typeof SILC_WIA_Charts !== 'undefined') {
@@ -258,17 +259,9 @@ function WooInsightDashboard() {
 
 		// `chart_config`/`list_config`/`answer_text` on a rendered result are
 		// post-render (they carry the data). The pre-render copy returned as
-		// `render_config` is what the server can re-render from.
-		var config = insightData.render_config || insightData;
-
-		doAction('execute_sql', {
-			sql: insightData.sql,
-			type: config.type || insightData.type || 'answer',
-			chart_config: config.chart_config ? JSON.stringify(config.chart_config) : '',
-			list_config: config.list_config ? JSON.stringify(config.list_config) : '',
-			answer_text: config.answer_text || '',
-			title: config.title || insightData.title || '',
-		})
+		// `render_config` is what the server re-renders from, and it is kept
+		// even when a refresh returns no rows.
+		executeQuery(insightData)
 			.then(function (resp) {
 				setLoading(false);
 				if (resp.success && resp.data) {
@@ -284,7 +277,7 @@ function WooInsightDashboard() {
 	}, []);
 
 	var handleLibraryItem = useCallback(function (item) {
-		if (!item || !item.sql) return;
+		if (!item || !item.query) return;
 
 		// Destroy existing chart.
 		if (typeof SILC_WIA_Charts !== 'undefined') {
@@ -297,14 +290,7 @@ function WooInsightDashboard() {
 		setError(null);
 		setLoading(true);
 
-		doAction('execute_sql', {
-			sql: item.sql,
-			type: item.type || 'answer',
-			chart_config: item.chart_config ? JSON.stringify(item.chart_config) : '',
-			list_config: item.list_config ? JSON.stringify(item.list_config) : '',
-			answer_text: item.answer_text || '',
-			title: item.title || '',
-		})
+		executeQuery(item)
 			.then(function (resp) {
 				setLoading(false);
 				if (resp.success && resp.data) {
@@ -319,12 +305,19 @@ function WooInsightDashboard() {
 			});
 	}, []);
 
-	// A history entry holds the question, the SQL and its presentation config —
-	// never the result rows (the server stores them without data). Loading one
-	// therefore re-runs its query, exactly like a Library item: no customer
-	// rows sit in the options table, and the numbers shown are current.
+	// A history entry holds the question, the query object and its presentation
+	// config — never the result rows (the server stores them without data).
+	// Loading one therefore re-runs its query, exactly like a Library item: no
+	// customer rows sit in the options table, and the numbers shown are
+	// current. An entry created before the query object existed has no query to
+	// replay, so it asks for regeneration instead of sending its old SQL.
 	var handleLoadHistory = useCallback(function (item) {
-		if (!item || !item.sql) {
+		if (!item) {
+			return;
+		}
+
+		if (!item.query) {
+			setError(__('This insight was created by an older version of the plugin. Ask the question again to regenerate it.', 'siphon-store-analytics-for-woocommerce'));
 			return;
 		}
 

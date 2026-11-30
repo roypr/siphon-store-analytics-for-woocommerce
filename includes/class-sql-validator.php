@@ -1,24 +1,29 @@
 <?php
 /**
- * SQL Injection Protection & Validation
+ * Prepared query execution boundary
  *
- * Implements a strict whitelist-based SQL validator. Only SELECT queries
- * against known WooCommerce tables are allowed. All DML/DDL statements
- * are rejected outright.
+ * Every insight query — AI-generated, Library, history replay or a client
+ * refresh — runs through SILC_WIA_SQL_Validator::execute(). There is no other
+ * public entry point and no raw-SQL fallback: a caller cannot accidentally
+ * execute an unvalidated string, because a string is no longer an accepted
+ * argument.
  *
- * Three independent gates run before a query is accepted:
+ * The order is fixed:
  *
- * 1. Statement shape — the query must start with SELECT or WITH, must not
- *    contain a second statement, and must not contain a blocklisted keyword.
- *    Strings and quoted literals are stripped before the keyword scan so a
- *    value such as CONCAT('Coupon #', id) is not mistaken for a comment or a
- *    forbidden keyword.
- * 2. Table whitelist — every FROM/JOIN reference must be a known WooCommerce
- *    or core table. Declared aliases and CTE names are collected from the
- *    query itself; no identifier is ever accepted merely for being short.
- * 3. Protected columns — credential material (password hashes, activation
- *    keys, session meta) is rejected even when it is named explicitly, since
- *    those columns are also stripped from the schema sent to the AI.
+ * 1. The query contract is normalized (shape, placeholder grammar, parameter
+ *    types and ranges).
+ * 2. The template structure is analyzed against the supported SQL subset and
+ *    every table reference is authorized (SILC_WIA_SQL_Parser).
+ * 3. Protected identifiers and protected parameter values are rejected.
+ * 4. The row-limit parameter and all values are checked.
+ * 5. $wpdb->prepare() binds the values. A failure here is an error, never a
+ *    reason to run the template.
+ * 6. Only the prepared statement reaches $wpdb->get_results().
+ *
+ * Because step 2 runs on the template and step 3 on the parameter list, the
+ * WordPress placeholder-escape tokens inside a prepared string are never
+ * analyzed or mutated — the string passed to the database is exactly what
+ * prepare() returned.
  *
  * @package SILC_WooInsight_AI
  */
@@ -27,442 +32,310 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once SILC_WIA_PATH . 'includes/class-query-contract.php';
+require_once SILC_WIA_PATH . 'includes/class-sql-parser.php';
+
 /**
- * SQL Validator class.
+ * SQL validator/executor class.
  */
 class SILC_WIA_SQL_Validator {
 
 	/**
-	 * SQL keywords that can never be a table alias.
+	 * Maximum rows returned to the dashboard.
 	 */
-	private const SQL_KEYWORDS = array(
-		'SELECT', 'FROM', 'WHERE', 'GROUP', 'ORDER', 'BY', 'HAVING', 'LIMIT',
-		'OFFSET', 'UNION', 'JOIN', 'INNER', 'LEFT', 'RIGHT', 'OUTER', 'CROSS',
-		'ON', 'USING', 'AS', 'AND', 'OR', 'NOT', 'IN', 'IS', 'NULL', 'CASE',
-		'WHEN', 'THEN', 'ELSE', 'END', 'ASC', 'DESC', 'DISTINCT', 'VALUES',
-		'SET', 'WITH',
-	);
+	const MAX_ROWS = 200;
 
 	/**
-	 * Statement types that are BLOCKED.
-	 */
-	private const FORBIDDEN_KEYWORDS = array(
-		'INSERT', 'UPDATE', 'DELETE', 'DROP', 'ALTER', 'CREATE',
-		'TRUNCATE', 'REPLACE', 'LOAD', 'INTO OUTFILE', 'INTO DUMPFILE',
-		'EXEC', 'EXECUTE', 'CALL', 'SHOW', 'DESCRIBE', 'EXPLAIN',
-		'GRANT', 'REVOKE', 'FLUSH', 'KILL', 'SET', 'LOCK', 'UNLOCK',
-		'RENAME', 'USE',
-		'INFORMATION_SCHEMA', 'MYSQL', 'PG_SLEEP', 'SLEEP',
-		'BENCHMARK', 'WAITFOR', 'DELAY',
-		'\\/\\*', '\\*\\/', '--', '#',
-		'CHAR(', 'UNICODE(', 'NCHAR(',
-	);
-
-	/**
-	 * Identifiers that may never appear in a query.
+	 * Identifiers that may never appear in a query template.
 	 *
-	 * Password hashes, activation keys, and session/auth metadata are removed
-	 * from the schema the AI sees, so no legitimate analytics query needs
-	 * them. They are rejected here as well so a crafted or hallucinated query
-	 * cannot read credential material through the AI path.
+	 * Password hashes, activation keys and application-password/session
+	 * material are removed from the schema the AI sees, so no legitimate
+	 * analytics query names them. Parameters are checked against the same
+	 * list by SILC_WIA_Query_Contract.
 	 */
-	private const PROTECTED_IDENTIFIERS = array(
+	const PROTECTED_IDENTIFIERS = array(
 		'user_pass',
 		'user_activation_key',
 		'post_password',
 		'session_tokens',
+		'_application_passwords',
 	);
 
 	/**
-	 * Validate and sanitize a generated SQL query.
+	 * Validate and execute one query object.
 	 *
-	 * @param string $sql The raw SQL query to validate.
-	 * @return array{valid: bool, sql: string, error: string}
+	 * This is the only execution boundary. Rejected input never reaches
+	 * $wpdb->get_results().
+	 *
+	 * @param array $query Query object: version, template and params.
+	 * @return array{success: bool, data: array|null, rows: int, time_ms: float, error: string, error_code: string, query: array|null, sql_display: string}
 	 */
-	public static function validate( string $sql ): array {
-		$result = array(
-			'valid' => false,
-			'sql'   => $sql,
-			'error' => '',
-		);
+	public static function execute( array $query ): array {
+		global $wpdb;
 
-		// Trim whitespace.
-		$sql = trim( $sql );
+		$contract = SILC_WIA_Query_Contract::normalize( $query );
 
-		if ( empty( $sql ) ) {
-			$result['error'] = __( 'Empty SQL query.', 'siphon-store-analytics-for-woocommerce' );
-			return $result;
+		if ( ! $contract['valid'] ) {
+			return self::failure( $contract['error'], 'QUERY_INVALID' );
 		}
 
-		// Strip surrounding backticks if any.
-		$sql = trim( $sql, '`' );
+		$query = $contract['query'];
 
-		// Normalize for checking.
-		$upper = strtoupper( $sql );
+		$analysis = SILC_WIA_SQL_Parser::analyze( $query['template'], self::get_allowed_tables() );
 
-		// 1. Must start with SELECT or WITH (CTE).
-		if ( ! preg_match( '/^\s*(SELECT|WITH)\b/i', $sql ) ) {
-			$result['error'] = __( 'Only SELECT and WITH (CTE) queries are allowed.', 'siphon-store-analytics-for-woocommerce' );
-			return $result;
-		}
-		// 2. Block forbidden keywords.
-		//
-		// String literals are replaced with an empty quoted placeholder first,
-		// so characters that are meaningful only inside a value — a '#' in
-		// CONCAT( 'Coupon #', id ), a '--' in a note — are not mistaken for
-		// comment markers or forbidden keywords. Backslash escapes are
-		// honoured so a literal can't be "closed early".
-		$upper_no_literals = (string) preg_replace( "/'(?:[^'\\\\]|\\\\.)*'/", "''", $upper );
-		$upper_no_literals = (string) preg_replace( '/"(?:[^"\\\\]|\\\\.)*"/', '""', $upper_no_literals );
-
-		foreach ( self::FORBIDDEN_KEYWORDS as $keyword ) {
-			// Use word-boundary matching for SQL keywords to avoid false
-			// positives with column/table names (e.g., date_created vs CREATE).
-			// Comment/function-call patterns (--, #, CHAR(, etc.) use strpos.
-			$found = false;
-			if ( preg_match( '/^\w/', $keyword ) && preg_match( '/\w$/', $keyword ) ) {
-				$found = (bool) preg_match( '/\b' . preg_quote( $keyword, '/' ) . '\b/', $upper_no_literals );
-			} else {
-				$found = ( false !== strpos( $upper_no_literals, $keyword ) );
-			}
-			if ( $found ) {
-				$result['error'] = sprintf(
-					/* translators: %s: forbidden keyword */
-					__( 'Query contains forbidden keyword: %s', 'siphon-store-analytics-for-woocommerce' ),
-					$keyword
-				);
-				return $result;
-			}
+		if ( ! $analysis['valid'] ) {
+			return self::failure( $analysis['error'], 'QUERY_INVALID' );
 		}
 
-		// 2b. Reject protected identifiers (password hashes, activation keys,
-		// session meta). They are stripped from the schema the AI receives, so
-		// a reference to one can only come from a crafted question or a
-		// hallucinated column.
-		//
-		// Unlike the keyword scan this runs against the raw query, string
-		// literals included: wp_usermeta.meta_key holds the session meta key as
-		// a *value*, so WHERE meta_key = 'session_tokens' would otherwise read
-		// session tokens without ever naming a protected column. The cost is
-		// that a literal which merely mentions one of these words is rejected
-		// too — an acceptable trade for credential data.
-		foreach ( self::PROTECTED_IDENTIFIERS as $identifier ) {
-			if ( preg_match( '/\b' . preg_quote( $identifier, '/' ) . '\b/i', $upper ) ) {
-				$result['error'] = sprintf(
+		// Defense in depth: the contract and the tokenizer must agree on how
+		// many values the template binds. A divergence means one of them
+		// misread the template, so the statement is refused.
+		if ( $analysis['placeholder_count'] !== count( $query['params'] ) ) {
+			return self::failure(
+				__( 'The query placeholders and parameters do not match.', 'siphon-store-analytics-for-woocommerce' ),
+				'QUERY_INVALID'
+			);
+		}
+
+		$protected = self::find_protected_identifier( $analysis['identifiers'] );
+
+		if ( '' !== $protected ) {
+			return self::failure(
+				sprintf(
 					/* translators: %s: protected column name */
 					__( 'Query references a protected column: %s', 'siphon-store-analytics-for-woocommerce' ),
-					$identifier
-				);
-				return $result;
-			}
-		}
-		// 3. Normalize: strip trailing semicolons first (they are not multi-statement).
-		$sql = rtrim( $sql, "; \t\n\r\0\x0B" );
-
-		// Then check for internal semicolons that would indicate multi-statement.
-		// Strip both single and double-quoted string literals to avoid false positives.
-		$stripped = preg_replace( "/'[^']*'/", '', $sql );
-		$stripped = preg_replace( '/"[^"]*"/', '', $stripped );
-		if ( substr_count( $stripped, ';' ) > 0 ) {
-			$result['error'] = __( 'Multi-statement queries are not allowed.', 'siphon-store-analytics-for-woocommerce' );
-			return $result;
+					$protected
+				),
+				'QUERY_INVALID'
+			);
 		}
 
-		// 4. Validate that all referenced tables are in the whitelist.
-		$table_check = self::check_tables( $sql );
-		if ( ! $table_check['valid'] ) {
-			$result['error'] = $table_check['error'];
-			return $result;
+		$limit = self::validate_limit( $analysis['limit_param'], $query['params'] );
+
+		if ( ! $limit['valid'] ) {
+			return self::failure( $limit['error'], 'QUERY_INVALID' );
 		}
 
-		// 5. Check for suspicious patterns (hex, eval, etc.).
-		if ( self::has_suspicious_patterns( $sql ) ) {
-			$result['error'] = __( 'Query contains suspicious patterns.', 'siphon-store-analytics-for-woocommerce' );
-			return $result;
-		}
+		// A value can select credential material without naming a protected
+		// column: wp_usermeta.meta_key holds the session and application
+		// password keys as *values*. Direct values are always checked; the
+		// LIKE-pattern comparison only applies when the template filters on
+		// meta_key, which is the one place such a key is a value.
+		$checks_meta_key = in_array( 'meta_key', $analysis['identifiers'], true );
 
-		// Normalize the SQL for execution.
-		$sql = self::normalize( $sql );
-
-		$result['valid'] = true;
-		$result['sql']   = $sql;
-		return $result;
-	}
-
-	/**
-	 * Check that all table references are whitelisted.
-	 *
-	 * @param string $sql The SQL query.
-	 * @return array{valid: bool, error: string}
-	 */
-	private static function check_tables( string $sql ): array {
-		global $wpdb;
-		$prefix  = $wpdb->prefix;
-		$allowed = SILC_WIA_Woo_Schema::get_active_table_names();
-
-		// Build full prefixed whitelist.
-		$whitelist = array( $prefix . 'woocommerce_order_items', $prefix . 'woocommerce_order_itemmeta' );
-		foreach ( $allowed as $table ) {
-			$whitelist[] = $prefix . $table;
-		}
-
-		// WordPress core tables the dashboard legitimately needs (products and
-		// orders are posts on legacy storage; customer lookups touch users).
-		$core_tables = array(
-			$prefix . 'posts',
-			$prefix . 'postmeta',
-			$prefix . 'users',
-			$prefix . 'usermeta',
-			$prefix . 'terms',
-			$prefix . 'term_taxonomy',
-			$prefix . 'term_relationships',
-			$prefix . 'termmeta',
-			$prefix . 'comments',
-		);
-
-		// Strip string literals to avoid false positives.
-		$stripped = preg_replace( "/'[^']*'/", "''", $sql );
-
-		// Collect CTE names defined via WITH ... AS ( ... ), so they're
-		// treated as local aliases rather than real tables.
-		$cte_names = array();
-		if ( preg_match( '/^\s*WITH\s+/i', $stripped ) ) {
-			preg_match_all( '/(\w+)\s*(?:\([^)]*\))?\s+AS\s*\(/i', $stripped, $cte_matches );
-			if ( ! empty( $cte_matches[1] ) ) {
-				foreach ( $cte_matches[1] as $cte ) {
-					$cte_names[] = $cte;
-				}
-			}
-		}
-
-		// Collect table aliases declared in this query — "FROM `tbl` AS `x`" or
-		// the implicit "FROM tbl x" form — so that a later reference to the
-		// alias is not mistaken for an unknown table. Only explicitly declared
-		// aliases are accepted; never a guess based on the token's length.
-		$alias_names = array();
-		preg_match_all(
-			'/(?:FROM|JOIN)\s+`?(\w+)`?\s+(?:AS\s+)?`?(\w+)`?/i',
-			$stripped,
-			$alias_matches
-		);
-		if ( ! empty( $alias_matches[2] ) ) {
-			foreach ( $alias_matches[2] as $alias ) {
-				if ( ! in_array( strtoupper( $alias ), self::SQL_KEYWORDS, true ) ) {
-					$alias_names[] = $alias;
-				}
-			}
-		}
-
-		// Find all table references: FROM table, JOIN table, UPDATE table, INTO table.
-		preg_match_all(
-			'/(?:FROM|JOIN|INTO|TABLE|UPDATE|INSERT\s+INTO)\s+`?(\w+)`?\s*/i',
-			$stripped,
-			$matches
-		);
-
-		$tables_found = array();
-		if ( ! empty( $matches[1] ) ) {
-			foreach ( $matches[1] as $tbl ) {
-				$tbl = trim( $tbl, '`' );
-				$tables_found[] = $tbl;
-			}
-		}
-
-		// Also check implicit cross joins: FROM table1, table2.
-		preg_match_all(
-			'/FROM\s+`?(\w+)`?(?:\s*,\s*`?(\w+)`?)*/i',
-			$stripped,
-			$from_matches
-		);
-
-		if ( ! empty( $from_matches[1] ) ) {
-			foreach ( $from_matches[1] as $tbl ) {
-				$tables_found[] = $tbl;
-			}
-		}
-
-		if ( ! empty( $from_matches[2] ) ) {
-			foreach ( $from_matches[2] as $tbl ) {
-				if ( ! empty( $tbl ) ) {
-					$tables_found[] = $tbl;
-				}
-			}
-		}
-
-		// Remove duplicates.
-		$tables_found = array_unique( $tables_found );
-
-		foreach ( $tables_found as $tbl ) {
-			$matched = false;
-			foreach ( $whitelist as $allowed_tbl ) {
-				// Allow if exact match or if user used alias that maps to real table via JOIN.
-				if ( $tbl === $allowed_tbl ) {
-					$matched = true;
-					break;
-				}
+		foreach ( $query['params'] as $param ) {
+			if ( ! is_string( $param ) ) {
+				continue;
 			}
 
-			if ( ! $matched ) {
-				// Allow WordPress core tables that might be needed.
-				if ( in_array( $tbl, $core_tables, true ) ) {
-					$matched = true;
-				}
+			$is_protected = SILC_WIA_Query_Contract::is_protected_value( $param )
+				|| ( $checks_meta_key && SILC_WIA_Query_Contract::is_protected_meta_key_pattern( $param ) );
 
-				// Allow table aliases explicitly declared in this query.
-				if ( in_array( $tbl, $alias_names, true ) ) {
-					$matched = true;
-				}
-
-				// Allow CTE names defined in this query's WITH clause.
-				if ( in_array( $tbl, $cte_names, true ) ) {
-					$matched = true;
-				}
-			}
-
-			if ( ! $matched ) {
-				return array(
-					'valid' => false,
-					'error' => sprintf(
-						/* translators: %s: table name */
-						__( 'Unauthorized table reference: %s', 'siphon-store-analytics-for-woocommerce' ),
-						$tbl
-					),
+			if ( $is_protected ) {
+				return self::failure(
+					__( 'Query filters on protected credential material.', 'siphon-store-analytics-for-woocommerce' ),
+					'QUERY_INVALID'
 				);
 			}
 		}
 
-		return array( 'valid' => true, 'error' => '' );
-	}
+		$prepared = self::prepare( $query );
 
-	/**
-	 * Check for suspicious patterns that indicate SQL injection.
-	 *
-	 * @param string $sql The SQL query.
-	 * @return bool True if suspicious.
-	 */
-	private static function has_suspicious_patterns( string $sql ): bool {
-		$patterns = array(
-			'/0x[0-9a-fA-F]+/',                        // Hex literals.
-			'/\\\\x[0-9a-fA-F]{2}/',                   // Escaped hex.
-			'/CONVERT\s*\(/i',                          // Convert (can be used for injection).
-			'/0[eE]\s*[0-9]+/',                         // Scientific notation hacks.
-			'/\/\*.*\*\//',                             // Block comments.
-		);
-
-		foreach ( $patterns as $pattern ) {
-			if ( preg_match( $pattern, $sql ) ) {
-				return true;
-			}
+		if ( null === $prepared ) {
+			return self::failure(
+				__( 'The query could not be prepared for execution.', 'siphon-store-analytics-for-woocommerce' ),
+				'QUERY_PREPARE_FAILED'
+			);
 		}
-
-		return false;
-	}
-
-	/**
-	 * Normalize SQL for safe execution via wpdb.
-	 *
-	 * @param string $sql Raw SQL.
-	 * @return string Normalized SQL.
-	 */
-	private static function normalize( string $sql ): string {
-		global $wpdb;
-
-		// Remove trailing semicolon.
-		$sql = rtrim( $sql, "; \t\n\r\0\x0B" );
-
-		// Ensure table prefix is used. The AI prompt includes prefix, but just in case.
-		$prefix = $wpdb->prefix;
-		if ( ! preg_match( '/\b' . preg_quote( $prefix, '/' ) . '/', $sql ) ) {
-			// Try to add prefix to un-prefixed WooCommerce table names.
-			$tables = SILC_WIA_Woo_Schema::get_active_table_names();
-			foreach ( $tables as $table ) {
-				$sql = preg_replace(
-					'/\b' . preg_quote( $table, '/' ) . '\b(?!\s*\.)/',
-					$prefix . $table,
-					$sql
-				);
-			}
-		}
-
-		return $sql;
-	}
-
-	/**
-	 * Execute a validated SQL query safely.
-	 *
-	 * $sql is an AI-generated, validator-approved SELECT statement. It carries
-	 * no bound parameters, so $wpdb->prepare() cannot be applied to it — the
-	 * entire identifier and literal surface is instead closed by
-	 * SILC_WIA_SQL_Validator::validate(), which enforces:
-	 *
-	 *   - SELECT / WITH only (no DML, DDL, or multi-statement queries)
-	 *   - a hard table whitelist built from the known WooCommerce + core tables
-	 *   - a forbidden-keyword and suspicious-pattern blocklist
-	 *   - rejection of comments, hex literals, and stacked statements
-	 *
-	 * Callers must pass every query through validate() first; execute() is
-	 * never reachable with user-supplied SQL.
-	 *
-	 * @param string $sql The validated SQL query.
-	 * @return array{success: bool, data: array|null, error: string, time_ms: float}
-	 */
-	public static function execute( string $sql ): array {
-		global $wpdb;
-
-		// Cap the result set in the database rather than in PHP: fetching an
-		// unbounded table into memory would exhaust it on a large store.
-		$max_rows = 200;
-		$sql      = self::apply_row_limit( $sql, $max_rows );
 
 		$start = microtime( true );
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- See the method docblock: validator-approved, SELECT-only statement with no bindable parameters.
-		$results = $wpdb->get_results( $sql, ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Prepared in prepare(): the template was validated by SILC_WIA_SQL_Parser and every value bound with $wpdb->prepare().
+		$results = $wpdb->get_results( $prepared, ARRAY_A );
+
 		$time_ms = ( microtime( true ) - $start ) * 1000;
 
 		if ( $wpdb->last_error ) {
 			return array(
-				'success' => false,
-				'data'    => null,
-				'error'   => $wpdb->last_error,
-				'time_ms' => round( $time_ms, 2 ),
+				'success'     => false,
+				'data'        => null,
+				'rows'        => 0,
+				'time_ms'     => round( $time_ms, 2 ),
+				'error'       => $wpdb->last_error,
+				'error_code'  => 'QUERY_DB_ERROR',
+				'query'       => $query,
+				'sql_display' => SILC_WIA_Query_Contract::display_sql( $query ),
 			);
 		}
 
-		// Safety net in case the query already carried its own LIMIT.
-		if ( count( $results ) > $max_rows ) {
-			$results = array_slice( $results, 0, $max_rows );
+		if ( ! is_array( $results ) ) {
+			$results = array();
 		}
 
-		// Round all float values to 2 decimal places for consistency.
+		// Safety net: the LIMIT placeholder is already bounded to MAX_ROWS, but
+		// a statement whose limit the database ignored must not grow the
+		// payload or the renderer's work.
+		if ( count( $results ) > self::MAX_ROWS ) {
+			$results = array_slice( $results, 0, self::MAX_ROWS );
+		}
+
 		$results = self::round_data_values( $results );
 
 		return array(
-			'success' => true,
-			'data'    => $results,
-			'error'   => '',
-			'time_ms' => round( $time_ms, 2 ),
-			'rows'    => count( $results ),
+			'success'     => true,
+			'data'        => $results,
+			'rows'        => count( $results ),
+			'time_ms'     => round( $time_ms, 2 ),
+			'error'       => '',
+			'error_code'  => '',
+			'query'       => $query,
+			'sql_display' => SILC_WIA_Query_Contract::display_sql( $query ),
 		);
 	}
 
 	/**
-	 * Append a LIMIT clause when the query does not already define one.
+	 * Bind the template's placeholders to its values.
 	 *
-	 * Appending is safe for both plain SELECTs and WITH (CTE) queries — the
-	 * limit applies to the final result set, not to the common table
-	 * expression.
+	 * Any failure — a thrown error, a non-string result or an empty result —
+	 * is reported to the caller. The template is never executed instead.
 	 *
-	 * @param string $sql      Validated SQL query.
-	 * @param int    $max_rows Maximum number of rows to fetch.
-	 * @return string SQL with a row limit.
+	 * @param array $query Normalized query object.
+	 * @return string|null Prepared statement, or null on failure.
 	 */
-	private static function apply_row_limit( string $sql, int $max_rows ): string {
-		if ( preg_match( '/\bLIMIT\b/i', $sql ) ) {
-			return $sql;
+	private static function prepare( array $query ): ?string {
+		global $wpdb;
+
+		$params = $query['params'];
+
+		if ( empty( $params ) ) {
+			return null;
 		}
 
-		return rtrim( $sql, "; \t\n\r\0\x0B" ) . ' LIMIT ' . $max_rows;
+		try {
+			$prepared = $wpdb->prepare( $query['template'], $params );
+		} catch ( Throwable $exception ) {
+			return null;
+		}
+
+		if ( ! is_string( $prepared ) || '' === trim( $prepared ) ) {
+			return null;
+		}
+
+		return $prepared;
+	}
+
+	/**
+	 * Check the row-limit parameter.
+	 *
+	 * @param int|null $index  Placeholder ordinal used by the LIMIT.
+	 * @param array    $params Ordered parameters.
+	 * @return array{valid: bool, error: string}
+	 */
+	private static function validate_limit( $index, array $params ): array {
+		if ( ! is_int( $index ) || ! array_key_exists( $index, $params ) ) {
+			return array(
+				'valid' => false,
+				'error' => sprintf(
+					/* translators: %s: SQL example of the required clause */
+					__( 'The query must end with a top-level "%s" clause.', 'siphon-store-analytics-for-woocommerce' ),
+					'LIMIT %d'
+				),
+			);
+		}
+
+		$limit = $params[ $index ];
+
+		if ( ! is_int( $limit ) || $limit < 1 || $limit > self::MAX_ROWS ) {
+			return array(
+				'valid' => false,
+				'error' => sprintf(
+					/* translators: %d: maximum number of rows */
+					__( 'The row limit must be an integer between 1 and %d.', 'siphon-store-analytics-for-woocommerce' ),
+					self::MAX_ROWS
+				),
+			);
+		}
+
+		return array(
+			'valid' => true,
+			'error' => '',
+		);
+	}
+
+	/**
+	 * Find a protected identifier among the template's tokens.
+	 *
+	 * The parser reports words and quoted identifiers only (never literals or
+	 * comments, which it rejects), so this is an exact token comparison rather
+	 * than a substring scan.
+	 *
+	 * @param array $identifiers Lower-case identifiers from the parser.
+	 * @return string The protected identifier found, or ''.
+	 */
+	private static function find_protected_identifier( array $identifiers ): string {
+		foreach ( self::PROTECTED_IDENTIFIERS as $protected ) {
+			if ( in_array( $protected, $identifiers, true ) ) {
+				return $protected;
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Fully prefixed tables the active store may be read from.
+	 *
+	 * The list comes from the schema class, so it follows the active order
+	 * storage backend (HPOS vs. legacy posts) and never contains WordPress
+	 * tables such as options.
+	 *
+	 * @return array<int, string>
+	 */
+	private static function get_allowed_tables(): array {
+		global $wpdb;
+
+		if ( ! class_exists( 'SILC_WIA_Woo_Schema' ) ) {
+			$schema_file = defined( 'SILC_WIA_PATH' )
+				? SILC_WIA_PATH . 'includes/class-woo-schema.php'
+				: __DIR__ . '/class-woo-schema.php';
+
+			if ( file_exists( $schema_file ) ) {
+				require_once $schema_file;
+			}
+		}
+
+		if ( ! class_exists( 'SILC_WIA_Woo_Schema' ) ) {
+			// Fail closed: without the allowlist no table can be authorized.
+			return array();
+		}
+
+		$allowed = array();
+
+		foreach ( SILC_WIA_Woo_Schema::get_active_table_names() as $table ) {
+			$allowed[] = $wpdb->prefix . $table;
+		}
+
+		return $allowed;
+	}
+
+	/**
+	 * Build a rejection result.
+	 *
+	 * @param string $error      User-facing error.
+	 * @param string $error_code Machine-readable category.
+	 * @return array
+	 */
+	private static function failure( string $error, string $error_code ): array {
+		return array(
+			'success'     => false,
+			'data'        => null,
+			'rows'        => 0,
+			'time_ms'     => 0.0,
+			'error'       => $error,
+			'error_code'  => $error_code,
+			'query'       => null,
+			'sql_display' => '',
+		);
 	}
 
 	/**

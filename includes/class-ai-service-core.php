@@ -163,15 +163,18 @@ class SILC_WIA_AI_Service_Core {
 
 		if ( null === $insight ) {
 			// One correction attempt, mirroring the BYOK retry: show the model
-			// its own output and ask for JSON only. It is a single fresh prompt
-			// rather than a replayed conversation because the AI Client picks
-			// the provider (and therefore the message format) for us, so there
-			// is no assistant turn this plugin can safely construct.
+			// its own output and ask for the required shape. It is a single
+			// fresh prompt rather than a replayed conversation because the AI
+			// Client picks the provider (and therefore the message format) for
+			// us, so there is no assistant turn this plugin can safely
+			// construct. The correction is about the response shape only: a
+			// rejected query is a policy decision the user is told about, not
+			// something to loop the provider over.
 			$retry_prompt = $user_prompt
 				. "\n\n---\n"
-				. "Your previous response was not valid JSON:\n"
+				. "Your previous response did not match the required JSON shape:\n"
 				. $content
-				. "\n\nReturn ONLY valid JSON with no markdown, no explanation, just the JSON object.";
+				. "\n\nReturn ONLY the JSON object, with no markdown and no explanation. It must contain a \"query\" object with \"version\": 1, a \"template\" that uses only %s and %d placeholders (no quotes around them, no literal values, no comments), and a \"params\" array with exactly one entry per placeholder. Every statement needs a top-level LIMIT %d. Keep the type and presentation fields.";
 
 			$retry_content = self::request_text( $system_prompt, $retry_prompt, $max_tokens );
 

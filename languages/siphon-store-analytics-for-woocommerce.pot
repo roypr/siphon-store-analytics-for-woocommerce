@@ -3,13 +3,13 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Siphon Store Analytics for WooCommerce 3.3.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/siphon-store-analytics-for-woocommerce\n"
+"Report-Msgid-Bugs-To: https://siphon-tech.com/contact\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-23T07:24:48+01:00\n"
+"POT-Creation-Date: 2026-11-30T13:02:15+01:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: siphon-store-analytics-for-woocommerce\n"
@@ -111,17 +111,18 @@ msgstr ""
 
 #: includes/class-admin.php:326
 #: includes/class-admin.php:355
-#: includes/class-ajax.php:67
-#: includes/class-ajax.php:98
-#: includes/class-ajax.php:189
-#: includes/class-ajax.php:207
-#: includes/class-ajax.php:231
+#: includes/class-ajax.php:59
+#: includes/class-ajax.php:99
+#: includes/class-ajax.php:130
+#: includes/class-ajax.php:221
+#: includes/class-ajax.php:239
+#: includes/class-ajax.php:269
 msgid "Security check failed."
 msgstr ""
 
 #: includes/class-admin.php:333
 #: includes/class-admin.php:362
-#: includes/class-ajax.php:55
+#: includes/class-ajax.php:87
 msgid "Insufficient permissions."
 msgstr ""
 
@@ -130,7 +131,7 @@ msgid "Invalid settings data."
 msgstr ""
 
 #: includes/class-admin.php:389
-#: includes/class-api.php:847
+#: includes/class-api.php:848
 msgid "The API URL must use HTTPS. Plain HTTP is only allowed for local endpoints such as http://localhost:11434/v1."
 msgstr ""
 
@@ -142,154 +143,13 @@ msgstr ""
 msgid "Settings saved. The stored API key was removed because the API URL changed — enter a key for the new provider."
 msgstr ""
 
-#: includes/class-admin.php:554
-msgid "Ask anything about your WooCommerce store..."
-msgstr ""
-
-#: includes/class-admin.php:555
-msgid "Get AI Insight"
-msgstr ""
-
-#: includes/class-admin.php:556
-msgid "Generating insight..."
-msgstr ""
-
-#: includes/class-admin.php:557
-msgid "Enter your question in plain English"
-msgstr ""
-
-#: includes/class-admin.php:558
-#: includes/class-insights.php:392
-msgid "Results"
-msgstr ""
-
-#: includes/class-admin.php:559
-#: includes/class-insight-renderer.php:640
-#: includes/class-insights.php:210
-#: includes/class-insights.php:495
-msgid "No results found."
-msgstr ""
-
-#: includes/class-admin.php:560
-msgid "Something went wrong:"
-msgstr ""
-
-#: includes/class-admin.php:561
-msgid "API not configured"
-msgstr ""
-
-#: includes/class-admin.php:562
-msgid "AI Ready"
-msgstr ""
-
-#: includes/class-admin.php:563
-msgid "Try asking:"
-msgstr ""
-
-#: includes/class-admin.php:564
-msgid "Clear"
-msgstr ""
-
-#: includes/class-admin.php:565
-msgid "No past insights yet."
-msgstr ""
-
-#: includes/class-admin.php:566
-msgid "Open in new tab"
-msgstr ""
-
-#: includes/class-admin.php:567
-msgid "No insight history yet."
-msgstr ""
-
-#: includes/class-admin.php:568
-msgid "Save Settings"
-msgstr ""
-
-#: includes/class-admin.php:569
-msgid "Saving..."
-msgstr ""
-
-#: includes/class-admin.php:570
-msgid "Settings saved!"
-msgstr ""
-
-#: includes/class-admin.php:571
-msgid "Test Connection"
-msgstr ""
-
-#: includes/class-admin.php:572
-msgid "Testing..."
-msgstr ""
-
-#: includes/class-admin.php:573
-#: includes/class-api.php:1335
-msgid "Connection successful!"
-msgstr ""
-
-#: includes/class-admin.php:574
-msgid "Connection failed."
-msgstr ""
-
-#: includes/class-admin.php:575
-msgid "API URL"
-msgstr ""
-
-#: includes/class-admin.php:576
-msgid "API Key"
-msgstr ""
-
-#: includes/class-admin.php:577
-msgid "Model"
-msgstr ""
-
-#: includes/class-admin.php:578
-msgid "Max Tokens"
-msgstr ""
-
-#: includes/class-admin.php:579
-msgid "Temperature"
-msgstr ""
-
-#: includes/class-admin.php:580
-msgid "Send temperature"
-msgstr ""
-
-#: includes/class-admin.php:581
-msgid "Reasoning effort"
-msgstr ""
-
-#: includes/class-admin.php:582
-msgid "Cache Duration"
-msgstr ""
-
-#: includes/class-admin.php:583
-msgid "SQL & Details"
-msgstr ""
-
-#: includes/class-admin.php:584
-msgid "History"
-msgstr ""
-
-#: includes/class-admin.php:585
-msgid "Library"
-msgstr ""
-
-#: includes/class-admin.php:586
-msgid "Settings"
-msgstr ""
-
-#: includes/class-admin.php:587
-msgid "Refresh"
-msgstr ""
-
 #: includes/class-ai-service-core.php:135
 msgid "The WordPress AI Client is not available on this site. Switch the AI backend to your own API key in Settings."
 msgstr ""
 
 #. translators: %s: error message returned by the WordPress AI Client
 #: includes/class-ai-service-core.php:150
-#: includes/class-ai-service-core.php:234
+#: includes/class-ai-service-core.php:237
 #, php-format
 msgid "WordPress AI Client: %s"
 msgstr ""
@@ -298,113 +158,132 @@ msgstr ""
 msgid "The WordPress AI Client returned an empty response."
 msgstr ""
 
-#: includes/class-ai-service-core.php:187
+#: includes/class-ai-service-core.php:190
 msgid "Could not parse insight JSON from the AI response."
 msgstr ""
 
-#: includes/class-ai-service-core.php:213
+#: includes/class-ai-service-core.php:216
 msgid "The WordPress AI Client is not available on this site."
 msgstr ""
 
-#: includes/class-ai-service-core.php:220
+#: includes/class-ai-service-core.php:223
 msgid "No AI provider is connected. Add one under Settings → Connectors."
 msgstr ""
 
-#: includes/class-ai-service-core.php:242
+#: includes/class-ai-service-core.php:245
 msgid "Connection successful! A provider is connected through the WordPress AI Client."
 msgstr ""
 
 #. translators: %s: model id chosen by the WordPress AI Client
-#: includes/class-ai-service-core.php:246
+#: includes/class-ai-service-core.php:249
 #, php-format
 msgid "Connection successful! The WordPress AI Client used the model %s."
 msgstr ""
 
-#: includes/class-ai-service-core.php:333
+#: includes/class-ai-service-core.php:336
 msgid "temperature"
 msgstr ""
 
-#: includes/class-ai-service-core.php:337
+#: includes/class-ai-service-core.php:340
 msgid "reasoning effort"
 msgstr ""
 
 #. translators: %s: comma separated list of settings, e.g. "temperature, reasoning effort"
-#: includes/class-ai-service-core.php:346
+#: includes/class-ai-service-core.php:349
 #, php-format
 msgid "Your %s setting was not accepted by this model, so it was left out — insights still work."
 msgstr ""
 
-#: includes/class-ai-service-core.php:484
+#: includes/class-ai-service-core.php:487
 msgid "Tip: open Settings and set Temperature to \"Automatic\" and Reasoning effort to \"Provider default\". If the message names a model, enter a model id that the provider connected under Settings → Connectors offers."
 msgstr ""
 
-#: includes/class-ajax.php:110
+#: includes/class-ajax.php:69
+msgid "This dashboard is out of date. Reload the page and run the question again."
+msgstr ""
+
+#: includes/class-ajax.php:142
 msgid "No question provided."
 msgstr ""
 
-#: includes/class-ajax.php:120
+#: includes/class-ajax.php:152
 msgid "Failed to generate insight."
 msgstr ""
 
-#: includes/class-ajax.php:218
+#: includes/class-ajax.php:250
 msgid "Insight history cleared."
 msgstr ""
 
-#: includes/class-ajax.php:254
-msgid "Invalid result data."
+#: includes/class-ajax.php:284
+msgid "Missing query payload. Reload the page and run the question again."
 msgstr ""
 
-#: includes/class-ajax.php:264
-#: includes/class-ajax.php:331
-msgid "Failed to execute SQL."
+#: includes/class-ajax.php:296
+msgid "The query payload is too large."
 msgstr ""
 
-#: includes/class-ajax.php:282
-msgid "No SQL query provided."
+#: includes/class-ajax.php:309
+msgid "The query payload could not be read. Reload the page and run the question again."
 msgstr ""
 
-#: includes/class-api.php:783
-#: includes/class-api.php:948
+#: includes/class-ajax.php:323
+#: includes/class-insights.php:194
+msgid "The query could not be executed."
+msgstr ""
+
+#: includes/class-api.php:784
+#: includes/class-api.php:950
 msgid "API key is not configured. Please go to Settings and add your API key."
 msgstr ""
 
 #. translators: %s: error message
-#: includes/class-api.php:885
+#: includes/class-api.php:886
 #, php-format
 msgid "API request failed: %s"
 msgstr ""
 
 #. translators: %d: HTTP status code
-#: includes/class-api.php:902
+#: includes/class-api.php:903
 #, php-format
 msgid "API returned HTTP %d"
 msgstr ""
 
-#: includes/class-api.php:990
+#: includes/class-api.php:992
 msgid "API returned an empty response."
 msgstr ""
 
-#: includes/class-api.php:1029
+#: includes/class-api.php:1037
 msgid "Could not parse insight JSON from the API response."
 msgstr ""
 
-#: includes/class-api.php:1296
+#: includes/class-api.php:1371
 msgid "No API key configured."
 msgstr ""
 
 #. translators: 1: provider name, 2: API error message
-#: includes/class-api.php:1329
+#: includes/class-api.php:1404
 #, php-format
 msgid "%1$s: %2$s"
 msgstr ""
 
+#: includes/class-api.php:1410
+#: assets/js/src/index.js:415
+msgid "Connection successful!"
+msgstr ""
+
+#: includes/class-insight-renderer.php:640
+#: includes/class-insights.php:253
+#: assets/js/src/results.js:479
+msgid "No results found."
+msgstr ""
+
 #: includes/class-insight-renderer.php:643
-#: includes/class-insights.php:213
+#: includes/class-insights.php:256
 msgid "No data found for the specified period."
 msgstr ""
 
 #: includes/class-insight-renderer.php:645
-#: includes/class-insights.php:215
+#: includes/class-insights.php:258
 msgid "No orders found with that status."
 msgstr ""
 
@@ -412,60 +291,277 @@ msgstr ""
 msgid "No data"
 msgstr ""
 
-#: includes/class-insights.php:169
+#: includes/class-insights.php:206
+#: assets/js/src/utils.js:144
 msgid "This action is not allowed. I can only answer questions about your store data — I cannot modify or delete anything."
 msgstr ""
 
-#: includes/class-insights.php:171
+#: includes/class-insights.php:208
+#: assets/js/src/utils.js:145
 msgid "I can only help with WooCommerce store questions. Try asking about sales, products, orders, or customers."
 msgstr ""
 
-#: includes/class-insights.php:173
+#: includes/class-insights.php:210
+#: assets/js/src/utils.js:146
 msgid "I only work with WooCommerce store data. That request involves non-store content I cannot access."
 msgstr ""
 
-#: includes/class-insights.php:175
+#: includes/class-insights.php:212
 msgid "Unable to process this request."
 msgstr ""
 
 #. translators: %s: database error
-#: includes/class-insights.php:195
+#: includes/class-insights.php:232
 #, php-format
 msgid "Query error: %s"
 msgstr ""
 
-#: includes/class-sql-validator.php:93
-msgid "Empty SQL query."
+#: includes/class-insights.php:442
+msgid "Results"
 msgstr ""
 
-#: includes/class-sql-validator.php:105
-msgid "Only SELECT and WITH (CTE) queries are allowed."
+#: includes/class-insights.php:636
+#: assets/js/src/index.js:320
+#: assets/js/src/utils.js:150
+msgid "This insight was created by an older version of the plugin. Ask the question again to regenerate it."
 msgstr ""
 
-#. translators: %s: forbidden keyword
-#: includes/class-sql-validator.php:131
+#: includes/class-query-contract.php:88
+msgid "The query object is missing."
+msgstr ""
+
+#. translators: %d: supported query contract version
+#: includes/class-query-contract.php:97
 #, php-format
-msgid "Query contains forbidden keyword: %s"
+msgid "Unsupported query version. This plugin expects version %d."
+msgstr ""
+
+#: includes/class-query-contract.php:106
+msgid "The query template must be a string."
+msgstr ""
+
+#: includes/class-query-contract.php:112
+msgid "The query template is empty."
+msgstr ""
+
+#: includes/class-query-contract.php:116
+msgid "The query template is too long."
+msgstr ""
+
+#: includes/class-query-contract.php:122
+msgid "The query parameters must be a flat array."
+msgstr ""
+
+#. translators: 1: number of placeholders, 2: number of parameters
+#: includes/class-query-contract.php:137
+#, php-format
+msgid "The query has %1$d placeholders but %2$d parameters."
+msgstr ""
+
+#. translators: %d: maximum number of parameters
+#: includes/class-query-contract.php:198
+#, php-format
+msgid "The query has too many parameters (maximum %d)."
+msgstr ""
+
+#. translators: 1: the unsupported placeholder specifier, 2: literal %s, 3: literal %d
+#: includes/class-query-contract.php:212
+#: includes/class-sql-parser.php:350
+#, php-format
+msgid "Unsupported placeholder \"%1$s\". Only %2$s, %3$s and a literal percent sign are allowed."
+msgstr ""
+
+#. translators: %d: parameter position
+#: includes/class-query-contract.php:250
+#, php-format
+msgid "Parameter %d must be a string."
+msgstr ""
+
+#. translators: 1: parameter position, 2: maximum length
+#: includes/class-query-contract.php:260
+#, php-format
+msgid "Parameter %1$d is longer than the %2$d byte limit."
+msgstr ""
+
+#. translators: %d: parameter position
+#: includes/class-query-contract.php:271
+#, php-format
+msgid "Parameter %d contains a null byte."
+msgstr ""
+
+#. translators: %d: parameter position
+#: includes/class-query-contract.php:285
+#, php-format
+msgid "Parameter %d must be an integer."
+msgstr ""
+
+#. translators: %d: parameter position
+#: includes/class-query-contract.php:295
+#, php-format
+msgid "Parameter %d is out of the supported integer range."
+msgstr ""
+
+#. translators: %s: the unexpected SQL token
+#: includes/class-sql-parser.php:187
+#, php-format
+msgid "Unsupported SQL near \"%s\"."
+msgstr ""
+
+#. translators: %s: SQL example of the required clause
+#: includes/class-sql-parser.php:197
+#: includes/class-sql-parser.php:515
+#: includes/class-sql-validator.php:226
+#, php-format
+msgid "The query must end with a top-level \"%s\" clause."
+msgstr ""
+
+#: includes/class-sql-parser.php:225
+msgid "The query could not be analyzed and was rejected."
+msgstr ""
+
+#: includes/class-sql-parser.php:277
+#: includes/class-sql-parser.php:281
+#: includes/class-sql-parser.php:285
+msgid "SQL comments are not supported."
+msgstr ""
+
+#. translators: %s: the placeholder syntax to use instead of a literal
+#: includes/class-sql-parser.php:292
+#, php-format
+msgid "String literals are not allowed in a query template. Use a %s parameter instead."
+msgstr ""
+
+#: includes/class-sql-parser.php:302
+msgid "Unterminated quoted identifier."
+msgstr ""
+
+#: includes/class-sql-parser.php:309
+msgid "Unsupported quoted identifier."
+msgstr ""
+
+#: includes/class-sql-parser.php:360
+#: includes/class-sql-parser.php:369
+msgid "Malformed numeric literal."
+msgstr ""
+
+#. translators: %s: forbidden SQL keyword
+#: includes/class-sql-parser.php:390
+#: includes/class-sql-parser.php:446
+#, php-format
+msgid "Query contains a forbidden keyword: %s"
+msgstr ""
+
+#: includes/class-sql-parser.php:415
+msgid "Multi-statement queries are not allowed."
+msgstr ""
+
+#. translators: %s: the unsupported character
+#: includes/class-sql-parser.php:421
+#, php-format
+msgid "Unsupported character \"%s\" in query."
+msgstr ""
+
+#. translators: %s: SQL example of the required clause
+#: includes/class-sql-parser.php:496
+#, php-format
+msgid "The row limit must use an integer placeholder, for example \"%s\"."
+msgstr ""
+
+#: includes/class-sql-parser.php:505
+msgid "LIMIT offsets are not supported."
+msgstr ""
+
+#: includes/class-sql-parser.php:535
+msgid "Recursive CTEs are not supported."
+msgstr ""
+
+#: includes/class-sql-parser.php:542
+msgid "Expected a CTE name."
+msgstr ""
+
+#: includes/class-sql-parser.php:552
+msgid "Expected a CTE column name."
+msgstr ""
+
+#: includes/class-sql-parser.php:645
+msgid "Expected a column name after USING."
+msgstr ""
+
+#: includes/class-sql-parser.php:671
+msgid "Unsupported join syntax."
+msgstr ""
+
+#: includes/class-sql-parser.php:691
+msgid "Parenthesized table references are not supported."
+msgstr ""
+
+#: includes/class-sql-parser.php:704
+msgid "Expected a table name."
+msgstr ""
+
+#: includes/class-sql-parser.php:708
+msgid "Schema-qualified table names are not supported."
+msgstr ""
+
+#: includes/class-sql-parser.php:727
+msgid "Expected a table alias."
+msgstr ""
+
+#: includes/class-sql-parser.php:742
+msgid "A derived table must have an alias."
+msgstr ""
+
+#. translators: %s: table name
+#: includes/class-sql-parser.php:768
+#, php-format
+msgid "Unauthorized table reference: %s"
+msgstr ""
+
+#: includes/class-sql-parser.php:847
+msgid "Empty select list item."
+msgstr ""
+
+#: includes/class-sql-parser.php:853
+msgid "Wildcard projections (SELECT *) are not allowed; list the columns explicitly."
+msgstr ""
+
+#: includes/class-sql-parser.php:868
+msgid "Wildcard columns (alias.*) are not allowed; list the columns explicitly."
+msgstr ""
+
+#. translators: 1: expected token, 2: the token that was found
+#: includes/class-sql-parser.php:999
+#: includes/class-sql-parser.php:1034
+#, php-format
+msgid "Expected \"%1$s\" but found \"%2$s\"."
+msgstr ""
+
+#: includes/class-sql-parser.php:1071
+msgid "end of query"
+msgstr ""
+
+#: includes/class-sql-validator.php:95
+msgid "The query placeholders and parameters do not match."
 msgstr ""
 
 #. translators: %s: protected column name
-#: includes/class-sql-validator.php:153
+#: includes/class-sql-validator.php:106
 #, php-format
 msgid "Query references a protected column: %s"
 msgstr ""
 
-#: includes/class-sql-validator.php:167
-msgid "Multi-statement queries are not allowed."
+#: includes/class-sql-validator.php:122
+msgid "Query filters on protected credential material."
 msgstr ""
 
-#: includes/class-sql-validator.php:180
-msgid "Query contains suspicious patterns."
+#: includes/class-sql-validator.php:132
+msgid "The query could not be prepared for execution."
 msgstr ""
 
-#. translators: %s: table name
-#: includes/class-sql-validator.php:327
+#. translators: %d: maximum number of rows
+#: includes/class-sql-validator.php:239
 #, php-format
-msgid "Unauthorized table reference: %s"
+msgid "The row limit must be an integer between 1 and %d."
 msgstr ""
 
 #: includes/class-woo-schema.php:316
@@ -838,4 +934,675 @@ msgstr ""
 
 #: siphon-store-analytics-for-woocommerce.php:121
 msgid "Dashboard"
+msgstr ""
+
+#: assets/js/src/index.js:186
+msgid "API not configured. Open the Settings panel to add your API key."
+msgstr ""
+
+#: assets/js/src/index.js:218
+msgid "Failed to generate insight"
+msgstr ""
+
+#: assets/js/src/index.js:224
+#: assets/js/src/index.js:275
+#: assets/js/src/index.js:304
+msgid "Network error. Please try again."
+msgstr ""
+
+#: assets/js/src/index.js:270
+msgid "Failed to refresh"
+msgstr ""
+
+#: assets/js/src/index.js:299
+msgid "Failed to execute"
+msgstr ""
+
+#: assets/js/src/index.js:375
+msgid "Settings saved!"
+msgstr ""
+
+#: assets/js/src/index.js:399
+msgid "Save failed"
+msgstr ""
+
+#: assets/js/src/index.js:404
+#: assets/js/src/index.js:422
+msgid "Network error"
+msgstr ""
+
+#: assets/js/src/index.js:417
+msgid "Connection failed."
+msgstr ""
+
+#: assets/js/src/index.js:493
+msgid "Chart icon"
+msgstr ""
+
+#: assets/js/src/index.js:495
+msgid "Ask anything about your WooCommerce store"
+msgstr ""
+
+#: assets/js/src/index.js:497
+msgid "Get instant charts, lists, and answers about your sales, products, customers, and more. Just type a question or try one below."
+msgstr ""
+
+#: assets/js/src/index.js:503
+msgid "API not configured. You can still use the queries below without AI, and more are available in the Library panel."
+msgstr ""
+
+#: assets/js/src/index.js:511
+msgid "No AI provider is connected yet. Add one under"
+msgstr ""
+
+#: assets/js/src/index.js:513
+#: assets/js/src/index.js:514
+msgid "Settings → Connectors"
+msgstr ""
+
+#: assets/js/src/index.js:515
+msgid "— or switch the Backend to your own API key in Settings."
+msgstr ""
+
+#: assets/js/src/index.js:547
+#: assets/js/src/index.js:606
+msgid "Ask anything about your WooCommerce store…"
+msgstr ""
+
+#: assets/js/src/index.js:566
+#: assets/js/src/index.js:625
+msgid "Get AI Insight"
+msgstr ""
+
+#: assets/js/src/index.js:572
+#: assets/js/src/index.js:631
+msgid "AI can make mistakes. Always verify important insights before making business decisions."
+msgstr ""
+
+#: assets/js/src/index.js:583
+msgid "Generating insight"
+msgstr ""
+
+#: assets/js/src/index.js:656
+#: assets/js/src/settings-panel.js:304
+msgid "WordPress AI Client"
+msgstr ""
+
+#: assets/js/src/index.js:662
+msgid "AI Ready"
+msgstr ""
+
+#: assets/js/src/index.js:662
+msgid "API not configured"
+msgstr ""
+
+#: assets/js/src/panels.js:25
+msgid "SQL & Details"
+msgstr ""
+
+#: assets/js/src/panels.js:26
+#: assets/js/src/sidebar.js:77
+msgid "History"
+msgstr ""
+
+#: assets/js/src/panels.js:27
+#: assets/js/src/sidebar.js:78
+msgid "Library"
+msgstr ""
+
+#: assets/js/src/panels.js:28
+msgid "Suggested Prompts"
+msgstr ""
+
+#: assets/js/src/panels.js:29
+#: assets/js/src/sidebar.js:114
+msgid "Settings"
+msgstr ""
+
+#: assets/js/src/panels.js:45
+msgid "Ask a question first — the generated SQL and execution details will appear here."
+msgstr ""
+
+#: assets/js/src/panels.js:49
+msgid "Generating…"
+msgstr ""
+
+#: assets/js/src/panels.js:53
+msgid "No SQL to show yet."
+msgstr ""
+
+#: assets/js/src/panels.js:64
+msgid "SQL Query (display only)"
+msgstr ""
+
+#: assets/js/src/panels.js:72
+msgid "Query template"
+msgstr ""
+
+#: assets/js/src/panels.js:78
+msgid "Parameters"
+msgstr ""
+
+#. translators: %s: query execution time in milliseconds.
+#: assets/js/src/panels.js:95
+msgid "Execution time"
+msgstr ""
+
+#. translators: %s: query execution time in milliseconds.
+#: assets/js/src/panels.js:95
+#: assets/js/src/panels.js:162
+#, js-format
+msgid "%s ms"
+msgstr ""
+
+#: assets/js/src/panels.js:98
+msgid "Rows returned"
+msgstr ""
+
+#: assets/js/src/panels.js:101
+msgid "Output type"
+msgstr ""
+
+#: assets/js/src/panels.js:132
+msgid "No insight history yet."
+msgstr ""
+
+#: assets/js/src/panels.js:141
+msgid "Clear"
+msgstr ""
+
+#: assets/js/src/panels.js:151
+msgid "(Unknown)"
+msgstr ""
+
+#: assets/js/src/panels.js:168
+msgid "Older entry — ask the question again to regenerate"
+msgstr ""
+
+#: assets/js/src/panels.js:258
+msgid "Search library…"
+msgstr ""
+
+#: assets/js/src/panels.js:268
+msgid "Invalid regex pattern."
+msgstr ""
+
+#. translators: %s: the search term typed by the user.
+#: assets/js/src/panels.js:276
+#, js-format
+msgid "No library items match \"%s\"."
+msgstr ""
+
+#: assets/js/src/results.js:25
+msgid "No chart data available."
+msgstr ""
+
+#. translators: %s: Chart.js chart type, e.g. bar, line, pie.
+#: assets/js/src/results.js:37
+#, js-format
+msgid "Chart: %s"
+msgstr ""
+
+#: assets/js/src/results.js:58
+msgid "No list data available."
+msgstr ""
+
+#. translators: %s: WooCommerce order id.
+#: assets/js/src/results.js:130
+#: assets/js/src/results.js:134
+#, js-format
+msgid "Order #%s"
+msgstr ""
+
+#. translators: %d: position of the row in the list.
+#: assets/js/src/results.js:136
+#: assets/js/src/results.js:321
+#, js-format
+msgid "Item %d"
+msgstr ""
+
+#. translators: %d: position of the row in the list.
+#: assets/js/src/results.js:189
+#, js-format
+msgid "Product %d"
+msgstr ""
+
+#. translators: %d: position of the row in the list.
+#: assets/js/src/results.js:271
+#, js-format
+msgid "Customer %d"
+msgstr ""
+
+#: assets/js/src/results.js:349
+msgid "Open in new tab"
+msgstr ""
+
+#: assets/js/src/results.js:463
+msgid "Refresh"
+msgstr ""
+
+#. translators: %s: query execution time in milliseconds.
+#: assets/js/src/results.js:493
+#, js-format
+msgid "Executed in %s ms"
+msgstr ""
+
+#. translators: %s: number of rows returned by the query.
+#: assets/js/src/results.js:497
+#, js-format
+msgid "%s row"
+msgid_plural "%s rows"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/js/src/settings-panel.js:204
+msgid "Decrease"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:218
+msgid "Increase"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:280
+msgid "A key is saved for a different API URL. Enter a key for the selected provider — saving removes the old one."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:282
+msgid "A key is already saved. Type a new one to replace it, or leave blank to keep the current key."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:284
+msgid "Paste your API key here. Need one? Sign up at your AI provider and create a key from their dashboard."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:299
+msgid "Automatic — use the WordPress AI Client"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:300
+msgid "Automatic — use your own API key (WordPress AI Client needs WordPress 7.0+)"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:306
+msgid "Your own API key"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:316
+msgid "The temperature above is always sent. Only useful for a model you know accepts it: current OpenAI reasoning models reject any value, so a rejected request is retried once without it (Test Connection tells you when that happened)."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:317
+msgid "The temperature above is always sent, even for models the plugin does not recognise. If the provider rejects it, the request is retried once without it."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:319
+msgid "No temperature is ever sent and the provider’s own default is used. The safe choice for reasoning models and for providers that do not document support."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:322
+msgid "Not sent through the WordPress AI Client: requesting a temperature removes every model that does not advertise support for it, which includes all current reasoning models. Choose \"Always\" only for a model known to accept it."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:323
+msgid "Sent only to models known to accept it. Reasoning models (o-series, GPT-5/6, DeepSeek, Claude thinking) get the provider default instead."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:328
+msgid "Sends requests straight to the provider configured below. Required before WordPress 7.0, for self-hosted endpoints such as Ollama or vLLM, and when AI is disabled with WP_AI_SUPPORT."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:330
+msgid "WordPress routes each request to the provider connected under Settings → Connectors. This plugin stores no API key of its own on this path."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:334
+msgid "No AI provider is connected yet. Add one under Settings → Connectors"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:336
+msgid " (open Connectors)"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:338
+msgid " — until then, asking a question returns an error. Or switch to your own API key below."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:350
+msgid "AI Provider"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:353
+msgid "Choose which AI service powers your insights. OpenAI-compatible providers and Claude (Anthropic) are supported."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:358
+msgid "Backend"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:369
+msgid "Provider"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:370
+msgid "Pick a provider to fill in its API URL and default model, or choose Custom to enter any other endpoint."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:380
+msgid "Custom"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:389
+msgid "API URL"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:391
+msgid "Filled in from the provider you selected. Edit it only if you use a proxy or gateway."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:392
+msgid "The address of your AI provider’s API, for example http://localhost:11434/v1 for Ollama."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:393
+msgid "HTTPS is required unless the endpoint is on this machine or your local network."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:406
+msgid "Model"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:408
+msgid "Preferred model id. WordPress uses it when the provider connected under Settings → Connectors offers that model, and otherwise picks one itself — so a wrong id never breaks a request. Leave it empty to always let WordPress choose."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:409
+msgid "The model id exactly as your provider lists it."
+msgstr ""
+
+#. translators: 1: provider (brand) name, 2: default model id.
+#: assets/js/src/settings-panel.js:413
+#, js-format
+msgid "The default for %1$s is %2$s."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:420
+msgid "Leave empty to let WordPress choose"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:432
+msgid "Authentication"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:435
+msgid "Your API key is stored securely in your WordPress database and is only sent to the API URL above. This plugin makes no other external requests."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:440
+msgid "API Key"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:447
+msgid "API key is saved — enter new one to replace"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:453
+msgid "API key is saved and active."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:461
+msgid "Get an OpenAI API key ↗"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:467
+msgid "Anthropic ↗"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:473
+msgid "DeepSeek ↗"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:484
+msgid "Advanced"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:489
+msgid "Max Tokens"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:490
+msgid "Maximum length of the AI’s response, in tokens. Higher values allow longer answers and chart descriptions. The minimum is 800 so the JSON reply is not cut off mid-object."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:491
+msgid "With the WordPress AI Client at least 2000 tokens are requested, as far as the connected provider allows."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:503
+msgid "Temperature"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:504
+msgid "Controls how creative the AI is. Lower values (0.1–0.3) produce more consistent SQL. Higher values (0.7+) can be more creative but less reliable. Only used when a temperature is sent (see below)."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:518
+msgid "Send temperature"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:525
+msgid "Automatic (recommended)"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:526
+msgid "Always"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:527
+msgid "Never"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:535
+msgid "Reasoning effort"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:536
+msgid "How much the model should think before answering. \"Provider default\" sends nothing at all, which always works. A level your model does not offer returns an error naming the levels it does support — the plugin then retries without it, and you can pick a supported level here or leave the default."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:542
+msgid "Provider default (do not send)"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:557
+msgid "Caching"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:560
+msgid "Results are cached so asking the same question again loads instantly. Set the duration below, or set to 0 to disable caching."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:565
+msgid "Cache Duration"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:566
+msgid "How long to remember results for the same question. Recommended: 1–6 hours. Set to 0 to disable caching entirely."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:579
+msgid "minutes"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:583
+msgid "Quick:"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:584
+msgid "Off"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:585
+msgid "30 min"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:586
+msgid "1 hour"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:587
+msgid "6 hours"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:588
+msgid "24 hours"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:600
+msgid "Saving…"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:601
+msgid "Save Settings"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:607
+msgid "Save your changes first — the connection test uses the saved settings."
+msgstr ""
+
+#: assets/js/src/settings-panel.js:610
+msgid "Testing…"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:611
+msgid "Test Connection"
+msgstr ""
+
+#: assets/js/src/settings-panel.js:614
+msgid "Save your changes to test this configuration."
+msgstr ""
+
+#: assets/js/src/sidebar.js:73
+msgid "New Chat"
+msgstr ""
+
+#: assets/js/src/sidebar.js:79
+msgid "Suggested"
+msgstr ""
+
+#: assets/js/src/sidebar.js:80
+msgid "SQL"
+msgstr ""
+
+#: assets/js/src/sidebar.js:91
+msgid "Collapse sidebar"
+msgstr ""
+
+#: assets/js/src/sidebar.js:92
+msgid "Expand sidebar"
+msgstr ""
+
+#: assets/js/src/utils.js:103
+msgid "Best selling products last month"
+msgstr ""
+
+#: assets/js/src/utils.js:104
+msgid "Monthly revenue trend this year"
+msgstr ""
+
+#: assets/js/src/utils.js:105
+msgid "Order status distribution"
+msgstr ""
+
+#: assets/js/src/utils.js:106
+msgid "Top 10 customers by spending"
+msgstr ""
+
+#: assets/js/src/utils.js:107
+msgid "Total revenue yesterday"
+msgstr ""
+
+#: assets/js/src/utils.js:108
+msgid "Products low in stock"
+msgstr ""
+
+#: assets/js/src/utils.js:126
+msgid "Chart"
+msgstr ""
+
+#: assets/js/src/utils.js:129
+msgid "List"
+msgstr ""
+
+#: assets/js/src/utils.js:132
+msgid "Answer"
+msgstr ""
+
+#: assets/js/src/utils.js:134
+msgid "Unknown"
+msgstr ""
+
+#: assets/js/src/utils.js:147
+msgid "The generated query was rejected by the safety checks. Try rephrasing the question."
+msgstr ""
+
+#: assets/js/src/utils.js:148
+msgid "The query could not be prepared for execution. Try rephrasing the question."
+msgstr ""
+
+#: assets/js/src/utils.js:149
+msgid "The query ran into a database error. Please try rephrasing your question."
+msgstr ""
+
+#: assets/js/src/utils.js:164
+msgid "Something went wrong."
+msgstr ""
+
+#: assets/js/src/walkthrough.js:26
+msgid "Ask a Question"
+msgstr ""
+
+#: assets/js/src/walkthrough.js:27
+msgid "Type a question about your WooCommerce store in plain English. For example: \"Best selling products this month\" or \"Total revenue yesterday.\""
+msgstr ""
+
+#: assets/js/src/walkthrough.js:32
+msgid "Try a Suggestion"
+msgstr ""
+
+#: assets/js/src/walkthrough.js:33
+msgid "Click any of these chips to quickly run a pre-built insight. Great way to see what the plugin can do!"
+msgstr ""
+
+#: assets/js/src/walkthrough.js:38
+msgid "Sidebar Panels"
+msgstr ""
+
+#: assets/js/src/walkthrough.js:39
+msgid "Access your insight history, pre-built library, SQL details, and settings from the sidebar."
+msgstr ""
+
+#: assets/js/src/walkthrough.js:44
+msgid "Ready to Go!"
+msgstr ""
+
+#: assets/js/src/walkthrough.js:45
+msgid "You're all set. Ask anything about your WooCommerce data. Charts, lists, and answers — all from plain English."
+msgstr ""
+
+#. translators: 1: current step number, 2: total number of steps.
+#: assets/js/src/walkthrough.js:90
+#, js-format
+msgid "Step %1$d of %2$d"
+msgstr ""
+
+#: assets/js/src/walkthrough.js:98
+msgid "Dismiss"
+msgstr ""
+
+#: assets/js/src/walkthrough.js:111
+msgid "Get Started"
+msgstr ""
+
+#: assets/js/src/walkthrough.js:112
+msgid "Next"
 msgstr ""

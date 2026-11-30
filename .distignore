@@ -16,8 +16,12 @@ scripts/
 # Unbuilt dev sources (the compiled assets/js/dashboard.js is shipped instead)
 assets/js/src/
 
+# Test harness (php tests/run-tests.php and the WooCommerce smoke test)
+tests/
+
 # Planning and documentation
 *.md
+*.txt
 !readme.txt
 .github/
 .gitignore

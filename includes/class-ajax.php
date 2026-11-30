@@ -36,8 +36,40 @@ class SILC_WIA_Ajax {
 		add_action( 'wp_ajax_silc_wia_generate_insight', array( __CLASS__, 'handle_generate_insight' ) );
 		add_action( 'wp_ajax_silc_wia_get_insight_history', array( __CLASS__, 'handle_get_insight_history' ) );
 		add_action( 'wp_ajax_silc_wia_clear_insight_history', array( __CLASS__, 'handle_clear_insight_history' ) );
-		// Execute a stored SQL query without re-invoking AI.
-		add_action( 'wp_ajax_silc_wia_execute_sql', array( __CLASS__, 'handle_execute_sql' ) );
+		// Execute a prepared query object without re-invoking AI.
+		add_action( 'wp_ajax_silc_wia_execute_query', array( __CLASS__, 'handle_execute_query' ) );
+		// Retired raw-SQL endpoint: only answers with an "update and reload"
+		// error, so a dashboard tab loaded before the upgrade cannot post a
+		// statement anywhere.
+		add_action( 'wp_ajax_silc_wia_execute_sql', array( __CLASS__, 'handle_retired_execute_sql' ) );
+	}
+
+	/**
+	 * Answer the retired raw-SQL endpoint without doing anything.
+	 *
+	 * A browser tab opened before the upgrade still posts `action=execute_sql`
+	 * with a raw statement. Nothing is read from that payload and nothing is
+	 * executed: the response tells the dashboard to reload and run the question
+	 * again, which regenerates the insight with a query object.
+	 *
+	 * @return void
+	 */
+	public static function handle_retired_execute_sql(): void {
+		if ( ! check_ajax_referer( self::NONCE_ACTION, 'nonce', false ) ) {
+			wp_send_json_error( array( 'message' => __( 'Security check failed.', 'siphon-store-analytics-for-woocommerce' ) ) );
+			return;
+		}
+
+		if ( ! self::verify_capability() ) {
+			return;
+		}
+
+		wp_send_json_error(
+			array(
+				'message'    => __( 'This dashboard is out of date. Reload the page and run the question again.', 'siphon-store-analytics-for-woocommerce' ),
+				'error_code' => 'QUERY_INVALID',
+			)
+		);
 	}
 
 	/**
@@ -124,10 +156,10 @@ class SILC_WIA_Ajax {
 			return;
 		}
 
-		// Save to insight history. Only the question, the query and the
+		// Save to insight history. Only the question, the query object and the
 		// presentation config are kept: the result rows may contain customer
 		// names, emails and addresses, and replaying the entry re-executes the
-		// SQL (see SILC_WIA_Storage).
+		// query (see SILC_WIA_Storage).
 		$title  = ! empty( $insight['title'] ) ? $insight['title'] : self::derive_title( $question, $insight );
 		$render = is_array( $insight['render_config'] ?? null ) ? $insight['render_config'] : array();
 
@@ -137,7 +169,7 @@ class SILC_WIA_Ajax {
 				'question'      => $question,
 				'title'         => $title,
 				'type'          => $render['type'] ?? $insight['type'],
-				'sql'           => $insight['sql'] ?? '',
+				'query'         => is_array( $insight['query'] ?? null ) ? $insight['query'] : array(),
 				'sql_time_ms'   => $insight['sql_time_ms'] ?? 0,
 				'rows_returned' => $insight['rows_returned'] ?? 0,
 				'time'          => current_time( 'mysql' ),
@@ -220,13 +252,19 @@ class SILC_WIA_Ajax {
 	}
 
 	/**
-	 * Handle: Re-execute a stored SQL query without calling AI.
+	 * Handle: re-execute a prepared query object without calling AI.
 	 *
-	 * POST params: result_json (JSON string of full stored result) OR
-	 *              legacy individual fields: sql, type, chart_config (JSON), list_config (JSON), answer_text
+	 * POST params: insight (JSON envelope: { query, type, chart_config,
+	 *              list_config, answer_text, title })
 	 * Response: Same structure as handle_generate_insight.
+	 *
+	 * Only the envelope is accepted. A payload carrying a raw "sql" field —
+	 * or a "result_json" from a dashboard tab opened before the upgrade — is
+	 * refused with an actionable message instead of executed. The query object
+	 * is re-validated by the executor: an object that was generated earlier is
+	 * still untrusted when it comes back from the browser.
 	 */
-	public static function handle_execute_sql(): void {
+	public static function handle_execute_query(): void {
 		if ( ! check_ajax_referer( self::NONCE_ACTION, 'nonce', false ) ) {
 			wp_send_json_error( array( 'message' => __( 'Security check failed.', 'siphon-store-analytics-for-woocommerce' ) ) );
 			return;
@@ -236,109 +274,62 @@ class SILC_WIA_Ajax {
 			return;
 		}
 
-		// Every value here is external input: a non-string field (result_json[],
-		// sql[], chart_config[]) must be rejected before it reaches a string
-		// function, which would throw a TypeError under PHP 8.
-		$result_json = '';
+		// A non-string field (insight[], sql[]) must be rejected before it
+		// reaches a string function, which would throw a TypeError on PHP 8.
+		$envelope = isset( $_POST['insight'] ) && is_string( $_POST['insight'] ) ? wp_unslash( $_POST['insight'] ) : '';
 
-		if ( isset( $_POST['result_json'] ) && is_string( $_POST['result_json'] ) ) {
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- A JSON envelope cannot be run through a text sanitizer without corrupting it; it is decoded and validated field-by-field in re_execute_sql().
-			$result_json = wp_unslash( $_POST['result_json'] );
-		}
-
-		if ( '' !== $result_json ) {
-			// New path: full stored result sent as JSON.
-			$stored_result = json_decode( $result_json, true );
-
-			if ( empty( $stored_result ) || ! is_array( $stored_result ) ) {
-				wp_send_json_error( array( 'message' => __( 'Invalid result data.', 'siphon-store-analytics-for-woocommerce' ) ) );
-				return;
-			}
-
-			require_once SILC_WIA_PATH . 'includes/class-insights.php';
-
-			$result = SILC_WIA_Insights::re_execute_sql( $stored_result );
-
-			if ( ! $result['success'] ) {
-				wp_send_json_error( array(
-					'message' => $result['error'] ?? __( 'Failed to execute SQL.', 'siphon-store-analytics-for-woocommerce' ),
-					'sql'     => $result['sql'] ?? '',
-				) );
-				return;
-			}
-
-			wp_send_json_success( $result );
+		if ( '' === $envelope ) {
+			wp_send_json_error(
+				array(
+					'message'    => __( 'Missing query payload. Reload the page and run the question again.', 'siphon-store-analytics-for-woocommerce' ),
+					'error_code' => 'QUERY_INVALID',
+				)
+			);
 			return;
 		}
 
-		// Legacy fallback: individual fields. The SQL itself stays raw — it is
-		// untrusted by design and gated by SILC_WIA_SQL_Validator::validate() —
-		// but it must be a string to get that far.
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitizing the statement would corrupt it; the validator above is the gate, not a text sanitizer.
-		$sql = isset( $_POST['sql'] ) && is_string( $_POST['sql'] ) ? wp_unslash( $_POST['sql'] ) : '';
-		$sql = trim( $sql );
-
-		if ( empty( $sql ) ) {
-			wp_send_json_error( array( 'message' => __( 'No SQL query provided.', 'siphon-store-analytics-for-woocommerce' ) ) );
+		// json_decode() can allocate a lot of memory for a large document, so
+		// an oversized envelope is refused before it is parsed.
+		if ( strlen( $envelope ) > 200000 ) {
+			wp_send_json_error(
+				array(
+					'message'    => __( 'The query payload is too large.', 'siphon-store-analytics-for-woocommerce' ),
+					'error_code' => 'QUERY_INVALID',
+				)
+			);
 			return;
 		}
 
-		$type = isset( $_POST['type'] ) ? sanitize_text_field( wp_unslash( $_POST['type'] ) ) : 'answer';
-		$type = in_array( $type, array( 'chart', 'list', 'answer' ), true ) ? $type : 'answer';
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- A JSON envelope cannot be run through a text sanitizer without corrupting it; it is decoded and validated field by field in SILC_WIA_Insights::execute_query().
+		$stored = json_decode( $envelope, true );
 
-		$insight_data = array();
-
-		$chart_config = null;
-
-		if ( isset( $_POST['chart_config'] ) && is_string( $_POST['chart_config'] ) ) {
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- A JSON object cannot be run through a text sanitizer without corrupting it; it is decoded here and sanitized field-by-field in re_execute_sql().
-			$chart_config = json_decode( wp_unslash( $_POST['chart_config'] ), true );
-		}
-
-		// Only a decoded object is a usable chart config; a scalar or a broken
-		// JSON string falls back to the renderer's auto-detection.
-		if ( is_array( $chart_config ) ) {
-			$insight_data['chart_config'] = $chart_config;
-		}
-
-		$list_config = null;
-
-		if ( isset( $_POST['list_config'] ) && is_string( $_POST['list_config'] ) ) {
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- A JSON object cannot be run through a text sanitizer without corrupting it; it is decoded here and sanitized field-by-field in re_execute_sql().
-			$list_config = json_decode( wp_unslash( $_POST['list_config'] ), true );
-		}
-
-		if ( is_array( $list_config ) ) {
-			$insight_data['list_config'] = $list_config;
-		}
-
-		// Answer text is prose: line breaks are part of the output, so the
-		// textarea sanitizer is the right one here.
-		$answer_text = isset( $_POST['answer_text'] ) ? sanitize_textarea_field( wp_unslash( $_POST['answer_text'] ) ) : '';
-		if ( ! empty( $answer_text ) ) {
-			$insight_data['answer_text'] = $answer_text;
-		}
-
-		$title = isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '';
-		if ( ! empty( $title ) ) {
-			$insight_data['title'] = $title;
+		if ( ! is_array( $stored ) ) {
+			wp_send_json_error(
+				array(
+					'message'    => __( 'The query payload could not be read. Reload the page and run the question again.', 'siphon-store-analytics-for-woocommerce' ),
+					'error_code' => 'QUERY_INVALID',
+				)
+			);
+			return;
 		}
 
 		require_once SILC_WIA_PATH . 'includes/class-insights.php';
 
-		$result = SILC_WIA_Insights::re_execute_sql( $sql, $type, $insight_data );
+		$result = SILC_WIA_Insights::execute_query( $stored );
 
 		if ( ! $result['success'] ) {
-			wp_send_json_error( array(
-				'message' => $result['error'] ?? __( 'Failed to execute SQL.', 'siphon-store-analytics-for-woocommerce' ),
-				'sql'     => $sql,
-			) );
+			wp_send_json_error(
+				array(
+					'message'    => $result['error'] ?? __( 'The query could not be executed.', 'siphon-store-analytics-for-woocommerce' ),
+					'error_code' => $result['error_code'] ?? '',
+				)
+			);
 			return;
 		}
 
 		// Ensure title is present in the response.
-		if ( empty( $result['title'] ) && ! empty( $title ) ) {
-			$result['title'] = $title;
+		if ( empty( $result['title'] ) && ! empty( $stored['title'] ) && is_string( $stored['title'] ) ) {
+			$result['title'] = sanitize_text_field( $stored['title'] );
 		}
 
 		wp_send_json_success( $result );
