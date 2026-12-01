@@ -2,20 +2,14 @@
 /**
  * AI Provider Client
  *
- * Handles communication with the configured AI provider for insight
- * generation. Two wire formats are supported:
+ * Handles communication with the configured AI backend for insight
+ * generation. Custom endpoints can use either the OpenAI-compatible
+ * `/chat/completions` format or, when detected, Anthropic's native `/messages`
+ * format. The WordPress AI Client is handled by SILC_WIA_AI_Service.
  *
- * - OpenAI-compatible /chat/completions (OpenAI, OpenRouter, DeepSeek, Groq,
- *   Mistral, xAI, Ollama, LocalAI, vLLM, Azure OpenAI, …)
- * - Anthropic's native /messages (Claude)
+ * Supports standard instruct and reasoning models with appropriate parameter
+ * handling for each.
  *
- * Provider-specific differences (endpoint, auth headers, envelope, and the
- * completion-limit parameter name) live in SILC_WIA_Provider_Adapter so the
- * rest of this class stays provider-agnostic.
- *
- * Supports both standard instruct models and reasoning models (o-series,
- * GPT-5/6, DeepSeek, Gemini thinking, Claude extended thinking, …) with
- * appropriate parameter handling for each.
  *
  * @package SILC_WooInsight_AI
  */
@@ -33,26 +27,14 @@ require_once SILC_WIA_PATH . 'includes/class-query-contract.php';
 class SILC_WIA_API {
 
 	/**
-	 * Default settings.
-	 *
-	 * DEFAULT_MODEL is the fallback for the default endpoint (OpenAI). Per
-	 * provider defaults live in SILC_WIA_Provider_Adapter so the settings
-	 * screen and the server agree on a single set of model ids.
+	 * Default settings for a custom endpoint. An endpoint and model must be
+	 * supplied by the site owner when using this plugin's own API client.
 	 */
-	const DEFAULT_API_URL       = 'https://api.openai.com/v1';
-	const DEFAULT_MODEL         = 'gpt-6-luna';
+	const DEFAULT_API_URL       = '';
+	const DEFAULT_MODEL         = '';
 	const DEFAULT_MAX_TOKENS    = 1500;
 	const DEFAULT_TEMPERATURE   = 0.2;
 	const DEFAULT_CACHE_TTL     = 3600; // 1 hour in seconds.
-
-	/**
-	 * Previous built-in default model.
-	 *
-	 * Installations that never picked a model still store this value. It is
-	 * treated as "unset" by get_settings() and replaced with the current
-	 * provider default, so an upgrade does not keep calling a retired model.
-	 */
-	const LEGACY_DEFAULT_MODEL = 'gpt-4o-mini';
 
 	/**
 	 * Whether a `temperature` value is sent, and when.
@@ -97,18 +79,8 @@ class SILC_WIA_API {
 	const SETTINGS_OPTION = 'silc_wia_api_settings';
 
 	/**
-	 * Anthropic (Claude) endpoint + required API version header.
-	 *
-	 * Claude's native Messages API differs from the OpenAI-compatible
-	 * providers this class otherwise targets:
-	 * - POST {url}/messages, not /chat/completions
-	 * - x-api-key + anthropic-version headers, not Authorization: Bearer
-	 * - a top-level "system" string, not a system-role message
-	 * - content is an array of typed blocks, not choices[0].message.content
-	 * These differences are bridged in build_anthropic_request_body() and
-	 * normalize_anthropic_response() so callers never see them.
+	 * Required API version header for the Anthropic Messages protocol.
 	 */
-	const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1';
 	const ANTHROPIC_VERSION = '2023-06-01';
 
 	/**
@@ -217,10 +189,8 @@ class SILC_WIA_API {
 	/**
 	 * Get API settings.
 	 *
-	 * A stored model id can outlive the endpoint it belongs to: the built-in
-	 * default changed over time, and a provider switch leaves the previous
-	 * provider's model behind. Both cases are corrected here so no request is
-	 * sent with a model the endpoint cannot serve.
+	 * Stored model ids are retained as entered because custom endpoints can use
+	 * arbitrary model naming schemes.
 	 *
 	 * @return array
 	 */
@@ -244,20 +214,6 @@ class SILC_WIA_API {
 
 		$settings = wp_parse_args( $saved, $defaults );
 
-		// A stored value that is still the old built-in default means the user
-		// never chose a model — follow the current provider default instead of
-		// calling a model the provider has retired.
-		if ( self::LEGACY_DEFAULT_MODEL === $settings['model'] ) {
-			$settings['model'] = self::get_default_model_for_url( (string) $settings['api_url'] );
-		}
-
-		// A model id is provider-specific. If the saved model clearly belongs
-		// to a different provider (e.g. a GPT id left behind after switching
-		// to Claude), use the endpoint's default instead of sending a request
-		// that cannot succeed.
-		if ( ! SILC_WIA_Provider_Adapter::model_matches_provider( (string) $settings['model'], (string) $settings['api_url'] ) ) {
-			$settings['model'] = self::get_default_model_for_url( (string) $settings['api_url'] );
-		}
 
 		return $settings;
 	}
@@ -852,14 +808,14 @@ class SILC_WIA_API {
 
 		if ( $is_claude ) {
 			$body     = self::build_anthropic_request_body( $body );
-			$endpoint = $api_url . '/messages';
+			$endpoint = SILC_WIA_Provider_Adapter::get_request_url( $api_url, true );
 			$headers  = array(
 				'Content-Type'      => 'application/json',
 				'x-api-key'         => $api_key,
 				'anthropic-version' => self::ANTHROPIC_VERSION,
 			);
 		} else {
-			$endpoint = $api_url . '/chat/completions';
+			$endpoint = SILC_WIA_Provider_Adapter::get_request_url( $api_url, false );
 			$headers  = array(
 				'Content-Type'  => 'application/json',
 				'Authorization' => 'Bearer ' . $api_key,

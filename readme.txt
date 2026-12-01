@@ -30,7 +30,7 @@ Stop clicking through endless admin screens and exporting CSVs. A question produ
 
 = How It Works =
 
-1. Choose how the plugin reaches an AI model: the **WordPress AI Client** (WordPress 7.0+, connect a provider under Settings → Connectors) or your own API key (OpenAI, Claude, OpenRouter, DeepSeek, Groq, Mistral, xAI, or any OpenAI-compatible endpoint such as Azure, Ollama, LocalAI or vLLM)
+1. Choose the **WordPress AI Client** (WordPress 7.0+, connect a service under Settings → Connectors) or configure your own custom API URL and key for local or third-party services.
 2. Ask a question in plain English
 3. The AI generates a structured JSON response containing a query template with ordered parameters, plus the display configuration
 4. The template is checked against a strict SELECT-only subset, then every value is bound with `$wpdb->prepare()` before the statement runs against your local WooCommerce database
@@ -41,7 +41,7 @@ Stop clicking through endless admin screens and exporting CSVs. A question produ
 * **Full AI Pipeline** — Natural language → prepared query → execute → visualize, all in one click
 * **WordPress AI Client (WordPress 7.0+)** — The default backend on modern WordPress. Connect a provider once under Settings → Connectors and the plugin generates insights without storing any API key of its own
 * **30 Built-In Library Queries** — Works out of the box without an API key. Browse pre-built insights for revenue, orders, customers, inventory, and more
-* **BYOK (Bring Your Own Key)** — Kept as the fallback and as the only path on older WordPress, for self-hosted models and when AI is disabled site-wide: OpenAI, Claude (Anthropic), OpenRouter, DeepSeek, Groq, Mistral, xAI, plus Azure OpenAI, Ollama, LocalAI, vLLM and any OpenAI-compatible endpoint
+* **Custom API Endpoint** — Configure an API URL and key for a local model or third-party service; no named service presets or provider-specific key routing
 * **Reasoning Model Support** — Detects and handles reasoning models (o-series, GPT-5/6, DeepSeek, Claude extended thinking) with correct parameter mapping; a Reasoning effort setting lets you choose how hard the model thinks
 * **Auto-Detected Schema** — Dynamically discovers your WooCommerce tables and columns, HPOS-aware
 * **Strict SQL Validation** — SELECT-only subset, parsed rather than pattern-matched: all DML/DDL statements blocked, every table reference at every nesting level (joins, comma joins, subqueries, CTEs) checked against a whitelist of known WooCommerce tables, `SELECT *` rejected
@@ -50,7 +50,7 @@ Stop clicking through endless admin screens and exporting CSVs. A question produ
 * **Cache Layer** — Configurable result caching reduces duplicate API calls
 * **History Panel** — Revisit past insights without regenerating
 * **Refresh Button** — Re-execute a stored query against live data without calling the AI again
-* **Settings Panel** — Pick a backend and provider, then set key, model (a preference on both backends), max tokens, temperature and whether it is sent at all, reasoning effort, and cache TTL inline
+* **Settings Panel** — Choose a backend, configure a custom API URL and key when needed, and adjust model, token, temperature, reasoning and cache settings
 * **HPOS & Legacy Compatible** — Automatically adapts table references based on active order storage backend
 * **Lightweight** — React dashboard powered by WordPress core @wordpress/element and @wordpress/components; zero third-party UI frameworks
 
@@ -101,25 +101,13 @@ Query results never leave your site: every generated query is executed against y
 
 Pressing **Test connection** in Settings sends one short fixed prompt — `Say "ok" and nothing else.` — to the same service, so the configuration can be checked before you rely on it.
 
-= Providers you can choose =
+= AI services and custom endpoints =
 
-On the **WordPress AI Client** path, the providers available are the ones shown under Settings → Connectors on your site (WordPress ships with OpenAI, Anthropic and Google connectors). Each connector links to its own terms of service and privacy policy on that screen, and the data sent is the list above.
-
-On the **Your own API key** path, the plugin ships with the default endpoints below. Each one is contacted only if you select that provider and save your own API key for it.
-
-* **OpenAI** — `api.openai.com`. Terms of use: https://openai.com/policies/terms-of-use — Privacy policy: https://openai.com/policies/privacy-policy
-* **Claude / Anthropic** — `api.anthropic.com` (native Messages API). Terms of service: https://www.anthropic.com/legal/consumer-terms — Privacy policy: https://www.anthropic.com/legal/privacy
-* **OpenRouter** — `openrouter.ai`. Terms of service: https://openrouter.ai/terms — Privacy policy: https://openrouter.ai/privacy
-* **DeepSeek** — `api.deepseek.com`. Terms of use: https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html — Privacy policy: https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html
-* **Groq** — `api.groq.com`. Terms of use: https://groq.com/terms-of-use/ — Privacy policy: https://groq.com/privacy-policy/
-* **Mistral** — `api.mistral.ai`. Terms of service: https://mistral.ai/terms — Privacy policy: https://legal.mistral.ai/terms/privacy-policy
-* **xAI (Grok)** — `api.x.ai`. Terms of service: https://x.ai/legal/terms-of-service — Privacy policy: https://x.ai/legal/privacy-policy
-
-The data each of these providers receives is exactly the list above, and their own terms and privacy policies govern what they do with it.
+On the **WordPress AI Client** path, WordPress routes requests to a service connected under Settings → Connectors. On the **Your own API key** path, enter a custom endpoint URL and key; this plugin does not provide named service presets or select endpoints based on key format. Custom endpoints can use `/chat/completions` or `/messages` routes, which the plugin detects to format requests accordingly. Review the configured endpoint operator's terms and privacy policy.
 
 = Self-hosted and custom endpoints =
 
-You can also choose **Custom** and enter the URL of any OpenAI-compatible endpoint — Azure OpenAI, Ollama, LocalAI, vLLM, LM Studio, a gateway or your own proxy. In that case the question and the schema metadata go to that endpoint and nowhere else. If the endpoint runs on your own machine or network (for example `http://localhost:11434/v1`), the data does not leave your infrastructure. Plain HTTP is accepted only for such local endpoints; every other endpoint must use HTTPS.
+Enter the URL of a custom API endpoint compatible with `/chat/completions` or `/messages`; local services, third-party APIs, gateways and proxies can be configured this way. Prompts go to the configured endpoint. If it runs on your machine or network (for example `http://localhost:11434/v1`), data can remain within your infrastructure. Plain HTTP is accepted only for local endpoints; every other endpoint must use HTTPS.
 
 == Requirements ==
 
@@ -127,25 +115,11 @@ You can also choose **Custom** and enter the URL of any OpenAI-compatible endpoi
 * WooCommerce 8.0+
 * WooCommerce Analytics enabled for order-based insights, with its order lookup tables populated. The Library and order-level insights read `wc_order_stats`, `wc_order_product_lookup`, `wc_order_tax_lookup`, `wc_order_coupon_lookup` and `wc_customer_lookup`, which WooCommerce maintains in both HPOS and legacy order storage. If Analytics is disabled or its lookup tables are missing, order-based Library items are hidden; if the historical import has not run yet, they remain visible but may return no results.
 * PHP 7.4+
-* An AI backend (optional — the built-in Library works without one): the WordPress AI Client with a connector set up (WordPress 7.0+), or an API key from any supported provider
+* An AI backend (optional — the built-in Library works without one): the WordPress AI Client with a connector set up (WordPress 7.0+), or a custom API endpoint and key
 
 = Bring Your Own Key (BYOK) =
 
-Select **Your own API key** as the Backend when you want the plugin to call a provider directly. This is the only path on WordPress versions before 7.0, the only path for self-hosted models, and the fallback when AI is disabled site-wide with `WP_AI_SUPPORT` (or the `wp_supports_ai` filter). The plugin supports the providers below, and any other OpenAI-compatible endpoint:
-
-* **OpenAI** (api.openai.com)
-* **Claude / Anthropic** (api.anthropic.com) — native Messages API, not an OpenAI-compatible shim
-* **OpenRouter** (openrouter.ai)
-* **DeepSeek** (api.deepseek.com)
-* **Groq** (api.groq.com)
-* **Mistral** (api.mistral.ai)
-* **xAI / Grok** (api.x.ai)
-* **Azure OpenAI** (your-instance.openai.azure.com)
-* **Ollama** (localhost:11434)
-* **LocalAI** (self-hosted)
-* **vLLM** (self-hosted)
-* **LM Studio** (localhost)
-* Any other OpenAI-compatible proxy or gateway
+Choose **Your own API key** as the Backend when you want to configure a custom endpoint directly. This is available on older WordPress versions, for self-hosted models, and when AI is disabled site-wide with `WP_AI_SUPPORT` (or the `wp_supports_ai` filter). Enter the endpoint URL, model id and key yourself; the plugin does not provide named service presets.
 
 = Library — Insights Without AI =
 
@@ -172,7 +146,7 @@ Categories include:
 No. There are two ways to give the plugin an AI model, and the built-in Library provides 30 pre-built insights that need neither.
 
 * **WordPress 7.0+**: connect a provider once under **Settings → Connectors** and leave the Backend setting on Automatic. The plugin stores no API key of its own.
-* **Any WordPress version**: select **Your own API key** as the Backend and paste a key from OpenAI, Claude, OpenRouter, DeepSeek, Groq, Mistral, xAI or any OpenAI-compatible endpoint.
+* **Any WordPress version**: choose **Your own API key** as the Backend and configure the custom API URL, model id and key.
 
 = Why is the WordPress AI Client still greyed out or failing? =
 
@@ -180,7 +154,7 @@ The WordPress AI Client exists only on WordPress 7.0 and later, needs at least o
 
 = Which AI models work best? =
 
-Any current chat model works. Each provider's default model is preselected in Settings and can be replaced with any model id the provider lists. Smaller/faster models are cheapest; larger models produce more accurate SQL for complex questions. Reasoning models (o-series, GPT-5/6, DeepSeek, Claude extended thinking) are supported with the correct parameter set for each provider.
+Use a model id supported by your configured service. The custom endpoint settings do not include a service-specific default model; enter the model id provided by your endpoint operator.
 
 = Is my store data sent to the AI? =
 

@@ -46,6 +46,28 @@ function esc_html__( $text ) {
 }
 
 /**
+ * URL parser stub used by the provider-adapter tests.
+ *
+ * @param string $url       URL.
+ * @param int    $component Requested component.
+ * @return mixed
+ */
+function wp_parse_url( $url, $component = -1 ) {
+	return parse_url( $url, $component );
+}
+
+/**
+ * Filter stub used by the provider adapter.
+ *
+ * @param string $hook  Filter name.
+ * @param mixed  $value Filter value.
+ * @return mixed
+ */
+function apply_filters( $hook, $value ) {
+	return $value;
+}
+
+/**
  * Sanitizer stub.
  *
  * @param string $value Value.
@@ -329,6 +351,7 @@ require_once SILC_WIA_PATH . 'includes/class-sql-parser.php';
 require_once SILC_WIA_PATH . 'includes/class-sql-validator.php';
 require_once SILC_WIA_PATH . 'includes/class-library.php';
 require_once SILC_WIA_PATH . 'includes/class-storage.php';
+require_once SILC_WIA_PATH . 'includes/class-provider-adapter.php';
 
 $GLOBALS['silc_tests_passed'] = 0;
 $GLOBALS['silc_tests_failed'] = 0;
@@ -387,6 +410,49 @@ function silc_analyze( $template ) {
 
 	return SILC_WIA_SQL_Parser::analyze( $template, $allowed );
 }
+
+// ----------------------------------------------------------------------- //
+//  PROVIDER ADAPTER
+// ----------------------------------------------------------------------- //
+
+echo "Provider adapter\n";
+
+silc_assert(
+	'custom OpenAI-compatible base URL receives chat completions path',
+	'https://llm.example/v1/chat/completions' === SILC_WIA_Provider_Adapter::get_request_url( 'https://llm.example/v1', false )
+);
+silc_assert(
+	'complete chat completions URL is not duplicated',
+	'https://llm.example/v1/chat/completions' === SILC_WIA_Provider_Adapter::get_request_url( 'https://llm.example/v1/chat/completions', false )
+);
+silc_assert(
+	'complete messages URL is not duplicated',
+	'https://llm.example/v1/messages' === SILC_WIA_Provider_Adapter::get_request_url( 'https://llm.example/v1/messages', true )
+);
+silc_assert(
+	'complete endpoint preserves query parameters',
+	'https://llm.example/v1/chat/completions?version=1' === SILC_WIA_Provider_Adapter::get_request_url( 'https://llm.example/v1/chat/completions?version=1', false )
+);
+silc_assert(
+	'Anthropic host detection remains enabled',
+	SILC_WIA_Provider_Adapter::is_anthropic( 'https://api.anthropic.com/v1' )
+);
+silc_assert(
+	'custom messages path selects Anthropic wire format',
+	SILC_WIA_Provider_Adapter::is_anthropic( 'https://gateway.example/v1/messages' )
+);
+silc_assert(
+	'chat completions path selects OpenAI-compatible wire format',
+	! SILC_WIA_Provider_Adapter::is_anthropic( 'https://gateway.example/v1/chat/completions' )
+);
+silc_assert(
+	'provider metadata exposes only Custom',
+	array( SILC_WIA_Provider_Adapter::PROVIDER_CUSTOM ) === array_keys( SILC_WIA_Provider_Adapter::all() )
+);
+silc_assert(
+	'API key no longer selects a provider endpoint',
+	'https://custom.example/v1' === SILC_WIA_Provider_Adapter::suggest_url_for_key( 'sk-ant-example', 'https://custom.example/v1' )
+);
 
 // ----------------------------------------------------------------------- //
 //  CONTRACT

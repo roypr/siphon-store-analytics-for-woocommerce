@@ -452,3 +452,20 @@ mistakes are left for the database to reject; a `meta_key` pattern is refused on
 whole pattern, so a pattern that matches several keys including a protected one (`meta_key LIKE '%'`) is allowed and
 relies on the schema/allowlist boundary. `review-team-email.txt` remains in the git repository (as review evidence) but
 no longer ships in the distribution.
+
+## Fixes
+## Defects found (all fixed)
+
+1. **Wildcard policy bypass via SELECT modifiers — real data exposure.**
+   `SELECT SQL_CALC_FOUND_ROWS * FROM wp_users LIMIT %d` **executed** and returned every column, including `user_pass`. The select-list check only compared the *first* toke
+n of an item to `*`, so a leading modifier made `*` look like a multiplication operand. Same for `DISTINCTROW`, `HIGH_PRIORITY`, `SQL_NO_CACHE`, `SQL_CACHE`, `SQL_SMALL_RES
+ULT`, … Fixed by consuming the (closed) MySQL modifier set in `parse_select_core()` before scanning the projection.
+
+2. **Wildcard policy bypass inside parentheses — real data exposure.**
+   `SELECT (u.*) FROM wp_users u LIMIT %d` and `SELECT CONCAT(u.*) …` **executed**. Group contents were reduced to a `group` marker and never inspected. Fixed by rejecting
+`*` immediately following a `.` in the tokenizer, so no nesting level can hide `alias.*`.
+
+3. **Protected meta keys reachable through a LIKE pattern.**
+   `meta_key LIKE %s` with `'%session%'` returned the session-token row; the parameter check only matched exact values (a loosening versus the old validator, which scanned
+literals). Added `is_protected_meta_key_pattern()` with an iterative LIKE matcher (no regex backtracking), applied **only** when the template filters on `meta_key` — otherw
+ise a legitimate `post_title LIKE '%pass%'` search would be rejected.

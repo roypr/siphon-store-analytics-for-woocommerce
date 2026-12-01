@@ -3,7 +3,7 @@
 /**
  * Plugin Name: Siphon Store Analytics for WooCommerce
  * Plugin URI:  https://siphon-tech.com/siphon-store-analytics-for-woocommerce
- * Description: Natural language to SQL query tool for WooCommerce. Converts plain English questions into SQL queries against WooCommerce data using the WordPress AI Client (7.0+), or your own AI provider key (OpenAI, Claude, OpenRouter, DeepSeek, Groq, Mistral, xAI, or any OpenAI-compatible endpoint).
+ * Description: Natural language to SQL query tool for WooCommerce. Converts plain English questions into SQL queries against WooCommerce data using the WordPress AI Client (7.0+) or a custom API endpoint configured by the site owner.
  * Version:     3.3.0
  * Author:      Siphon Technologies
  * Author URI:  https://github.com/roypr

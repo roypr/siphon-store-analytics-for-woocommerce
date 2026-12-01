@@ -168,10 +168,10 @@ class SILC_WIA_Admin {
 		}
 
 		$content = '<p class="privacy-policy-tutorial">'
-			. esc_html__( 'Suggested text: This plugin needs a large language model to turn a plain-English question into a database query. Nothing is sent until an administrator asks a question or uses the connection test. Which AI service receives the request depends on the Backend setting under WooCommerce &rarr; Siphon Store Analytics &rarr; Settings:', 'siphon-store-analytics-for-woocommerce' )
+			. esc_html__( 'Suggested text: This plugin needs a large language model to turn a plain-English question into a database query. Nothing is sent until an administrator asks a question or uses the connection test. The AI service depends on the Backend setting under WooCommerce &rarr; Siphon Store Analytics &rarr; Settings:', 'siphon-store-analytics-for-woocommerce' )
 			. '</p><ul>'
-			. '<li>' . esc_html__( 'WordPress AI Client (the default): the request is sent by WordPress itself to the provider connected under Settings &rarr; Connectors. This plugin stores no API key on this path, and the terms and privacy policy of whichever connector is active apply.', 'siphon-store-analytics-for-woocommerce' ) . '</li>'
-			. '<li>' . esc_html__( 'Your own API key: the request goes directly to the endpoint entered in Settings (OpenAI, Claude/Anthropic, OpenRouter, DeepSeek, Groq, Mistral, xAI, or a custom OpenAI-compatible endpoint), with that key sent as an authorization header so the provider can bill your account.', 'siphon-store-analytics-for-woocommerce' ) . '</li>'
+			. '<li>' . esc_html__( 'WordPress AI Client: WordPress routes the request to the service connected under Settings &rarr; Connectors. This plugin stores no API key on this path, and the terms and privacy policy of the active connector apply.', 'siphon-store-analytics-for-woocommerce' ) . '</li>'
+			. '<li>' . esc_html__( 'Custom endpoint: the request is sent to the URL entered in Settings with the API key configured there. The endpoint operator processes the prompt and may bill your account.', 'siphon-store-analytics-for-woocommerce' ) . '</li>'
 			. '</ul><p class="privacy-policy-tutorial">'
 			. esc_html__( 'On each request the following is sent over HTTPS to the AI service:', 'siphon-store-analytics-for-woocommerce' )
 			. '</p><ul>'
@@ -181,7 +181,7 @@ class SILC_WIA_Admin {
 			. '</ul><p class="privacy-policy-tutorial">'
 			. esc_html__( 'No customer, order, product, or payment records are transmitted. Generated queries run against this site\'s own database and their results are never sent to the AI service.', 'siphon-store-analytics-for-woocommerce' )
 			. '</p><p class="privacy-policy-tutorial">'
-			. esc_html__( 'The connection test in Settings sends only a short fixed prompt (Say "ok" and nothing else.) to the same service. Through the WordPress AI Client that service is whichever provider is connected under Settings &rarr; Connectors. With your own key it depends on the endpoint entered in Settings: by default OpenAI, Claude (Anthropic), OpenRouter, DeepSeek, Groq, Mistral or xAI. A self-hosted endpoint such as Ollama, LocalAI or vLLM keeps the data inside your own infrastructure. Terms of service and privacy policy links for each provider are listed in the plugin readme.', 'siphon-store-analytics-for-woocommerce' )
+			. esc_html__( 'The connection test in Settings sends only a short fixed prompt (Say "ok" and nothing else.) to the same service. Through the WordPress AI Client, the service is whichever one is connected under Settings &rarr; Connectors. With a custom endpoint, the request goes to the configured URL; a self-hosted service can keep the data within your own infrastructure. Review the endpoint operator\'s terms and privacy policy.', 'siphon-store-analytics-for-woocommerce' )
 			. '</p><p class="privacy-policy-tutorial">'
 			. esc_html__( 'Locally, the plugin keeps the question, the generated query and its display settings so past insights can be re-run; it does not keep the result rows. A generated answer is cached for the duration configured under Cache Duration so the same question does not call the AI twice. All of this data is removed when the plugin is deleted. Password hashes, activation keys and session tokens are never included in the schema sent to the provider and cannot be queried.', 'siphon-store-analytics-for-woocommerce' )
 			. '</p>';
@@ -217,18 +217,12 @@ class SILC_WIA_Admin {
 		if ( '' !== $raw_key ) {
 			$output['api_key'] = sanitize_text_field( $raw_key );
 
-			// A pasted key usually identifies its provider ("sk-ant-…",
-			// "sk-or-…", "gsk_…"). Only the plugin's built-in default endpoint
-			// is ever replaced, so a deliberately selected provider or a custom
-			// URL always wins over the guess.
-			$output['api_url'] = untrailingslashit(
-				SILC_WIA_Provider_Adapter::suggest_url_for_key( $output['api_key'], $output['api_url'] )
-			);
+			// The API URL is configured explicitly; a key never selects an endpoint.
 		} elseif ( isset( $current['api_key'] ) && ! $url_changed ) {
 			// An empty field means "keep the saved key" — but only while the
-			// endpoint stays the same. A key is provider-specific, so keeping
-			// it after a provider switch would only produce a 401 (or send a
-			// credential to an endpoint it was not issued for).
+			// endpoint stays the same. A key is endpoint-specific, so keeping
+			// it after an endpoint change could expose a credential to the wrong
+			// service or cause an authentication failure.
 			$output['api_key'] = self::scalar_string( $current['api_key'] );
 		} else {
 			$output['api_key'] = '';
@@ -410,7 +404,7 @@ class SILC_WIA_Admin {
 		$message = __( 'Settings saved.', 'siphon-store-analytics-for-woocommerce' );
 
 		if ( self::$api_key_cleared ) {
-			$message = __( 'Settings saved. The stored API key was removed because the API URL changed — enter a key for the new provider.', 'siphon-store-analytics-for-woocommerce' );
+			$message = __( 'Settings saved. The stored API key was removed because the API URL changed; enter a key for the new endpoint.', 'siphon-store-analytics-for-woocommerce' );
 		}
 
 		wp_send_json_success( array(
@@ -525,10 +519,6 @@ class SILC_WIA_Admin {
 			'coreAiAvailable'  => $core_available,
 			'coreAiSupported'  => $core_supported,
 			'connectorsUrl'    => admin_url( 'options-connectors.php' ),
-			// Endpoint, default model, and key hints live on the server
-			// (SILC_WIA_Provider_Adapter) so the settings screen never carries
-			// a second copy of the provider list.
-			'providers'        => SILC_WIA_Provider_Adapter::all(),
 			// The saved model is reported as stored for the AI Client path
 			// (empty = no preference) and as resolved for BYOK.
 			'settings'         => array(

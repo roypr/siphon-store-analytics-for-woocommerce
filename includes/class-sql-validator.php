@@ -150,7 +150,7 @@ class SILC_WIA_SQL_Validator {
 
 		$start = microtime( true );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Prepared in prepare(): the template was validated by SILC_WIA_SQL_Parser and every value bound with $wpdb->prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Prepared in prepare(): the template was validated by SILC_WIA_SQL_Parser and every value bound with $wpdb->prepare().
 		$results = $wpdb->get_results( $prepared, ARRAY_A );
 
 		$time_ms = ( microtime( true ) - $start ) * 1000;
@@ -212,6 +212,7 @@ class SILC_WIA_SQL_Validator {
 		}
 
 		try {
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Template validated and parameters bound through $wpdb->prepare().
 			$prepared = $wpdb->prepare( $query['template'], $params );
 		} catch ( Throwable $exception ) {
 			return null;

@@ -140,21 +140,13 @@ Because provider support varies per model, the plugin does not attempt to map ca
 
 ### BYOK — Bring Your Own Key
 
-Ships with an endpoint registry for the common providers, plus a Custom option for
-any other OpenAI-compatible endpoint:
-
-- **OpenAI** — `api.openai.com` (`max_completion_tokens`)
-- **Claude / Anthropic** — `api.anthropic.com`, native Messages API (`/v1/messages`, `x-api-key`)
-- **OpenRouter** — `openrouter.ai/api/v1`
-- **DeepSeek** — `api.deepseek.com`
-- **Groq** — `api.groq.com/openai/v1`
-- **Mistral** — `api.mistral.ai`
-- **xAI / Grok** — `api.x.ai`
-- **Azure OpenAI / Ollama / LocalAI / vLLM / LM Studio** — Custom endpoint
-
-The completion-limit parameter is chosen per provider (`max_tokens` vs
-`max_completion_tokens`); if an endpoint rejects the choice, the request is
-retried once with the other name.
+BYOK uses a custom API URL and key entered by the site owner. There are no named
+service presets or key-prefix endpoint guessing. Enter the model id required by
+your endpoint. Local services and third-party APIs can be configured when they
+implement `/chat/completions`; URLs ending in `/messages` or using an Anthropic
+host are sent using the Anthropic Messages format. The completion limit defaults
+to `max_tokens`, with a retry using `max_completion_tokens` if the endpoint
+rejects it.
 
 ### Reasoning Model Support
 
@@ -188,19 +180,7 @@ This plugin sends nothing to the plugin author and does not use a service run by
 
 **Never sent:** customer, order, product or payment rows — and no query result ever leaves the site. Pressing **Test connection** sends a single fixed prompt (`Say "ok" and nothing else.`) to the same service, whichever backend is active.
 
-The default endpoint per provider (BYOK path), and each provider's own terms. On the WordPress AI Client path the providers are the connectors on your Settings → Connectors screen, which link to their own policies:
-
-| Provider | Endpoint | Terms | Privacy |
-|----------|----------|-------|---------|
-| OpenAI | `api.openai.com` | [Terms](https://openai.com/policies/terms-of-use) | [Privacy](https://openai.com/policies/privacy-policy) |
-| Claude / Anthropic | `api.anthropic.com` (Messages API) | [Terms](https://www.anthropic.com/legal/consumer-terms) | [Privacy](https://www.anthropic.com/legal/privacy) |
-| OpenRouter | `openrouter.ai` | [Terms](https://openrouter.ai/terms) | [Privacy](https://openrouter.ai/privacy) |
-| DeepSeek | `api.deepseek.com` | [Terms](https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html) | [Privacy](https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html) |
-| Groq | `api.groq.com` | [Terms](https://groq.com/terms-of-use/) | [Privacy](https://groq.com/privacy-policy/) |
-| Mistral | `api.mistral.ai` | [Terms](https://mistral.ai/terms) | [Privacy](https://legal.mistral.ai/terms/privacy-policy) |
-| xAI (Grok) | `api.x.ai` | [Terms](https://x.ai/legal/terms-of-service) | [Privacy](https://x.ai/legal/privacy-policy) |
-
-Choosing **Custom** points the plugin at any OpenAI-compatible endpoint — Azure OpenAI, Ollama, LocalAI, vLLM, LM Studio, a gateway or your own proxy. The question and schema metadata then go to that endpoint and nowhere else; with a local endpoint the data stays inside your own infrastructure. Plain HTTP is accepted only for local endpoints, everything else must use HTTPS.
+On the WordPress AI Client path, the active service is selected under Settings → Connectors; review its terms and privacy policy there. On the BYOK path, requests go only to the custom URL configured by the site owner. Review that endpoint operator's terms and privacy policy. Local endpoints can keep requests within the site's infrastructure. Plain HTTP is accepted only for local endpoints; all other URLs must use HTTPS.
 
 ---
 

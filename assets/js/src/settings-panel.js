@@ -11,143 +11,9 @@ import { defaults, data, coreAiAvailable, coreAiSupported, connectorsUrl, reason
 var el = wp.element.createElement;
 var Button = wp.components.Button;
 var __ = wp.i18n.__;
-var sprintf = wp.i18n.sprintf;
 
-// Named providers. Picking one auto-fills the endpoint so the user only has to
-// paste a key; "Custom" reveals the URL field for any other OpenAI-compatible
-// service (Ollama, vLLM, Azure, …).
-//
-// The registry (endpoints, default models, key hints) is owned by the server —
-// SILC_WIA_Provider_Adapter — and passed in through data.providers, so default
-// model ids live in exactly one place. FALLBACK_PROVIDERS only keeps the page
-// usable if that payload is missing (e.g. a stale build).
-//
-// Claude is detected from its URL server-side (SILC_WIA_Provider_Adapter) and
-// routed to Anthropic's native Messages API, so no extra setting is needed.
-//
-// The labels here are provider names, which are trademarks and stay untranslated
-// ("Custom" is the only generic word and is translated at render time).
-var FALLBACK_PROVIDERS = {
-	openai: {
-		label: 'OpenAI',
-		url: 'https://api.openai.com/v1',
-		model: 'gpt-6-luna',
-		keyPlaceholder: 'sk-...',
-	},
-	anthropic: {
-		label: 'Claude (Anthropic)',
-		url: 'https://api.anthropic.com/v1',
-		model: 'claude-haiku-5-5',
-		keyPlaceholder: 'sk-ant-...',
-	},
-	openrouter: {
-		label: 'OpenRouter',
-		url: 'https://openrouter.ai/api/v1',
-		model: 'openai/gpt-6-luna',
-		keyPlaceholder: 'sk-or-v1-...',
-	},
-	deepseek: {
-		label: 'DeepSeek',
-		url: 'https://api.deepseek.com/v1',
-		model: 'deepseek-flash',
-		keyPlaceholder: 'sk-...',
-	},
-	groq: {
-		label: 'Groq',
-		url: 'https://api.groq.com/openai/v1',
-		model: 'openai/gpt-oss-120b',
-		keyPlaceholder: 'gsk_...',
-	},
-	mistral: {
-		label: 'Mistral',
-		url: 'https://api.mistral.ai/v1',
-		model: 'mistral-large-latest',
-		keyPlaceholder: 'Mistral API key',
-	},
-	xai: {
-		label: 'xAI (Grok)',
-		url: 'https://api.x.ai/v1',
-		model: 'grok-4.5',
-		keyPlaceholder: 'xai-...',
-	},
-	custom: {
-		label: 'Custom',
-		url: '',
-		model: '',
-		keyPlaceholder: 'sk-...',
-	},
-};
-
-var SERVER_PROVIDERS = data.providers || {};
-
-var PROVIDERS = Object.keys(FALLBACK_PROVIDERS).reduce(function (acc, slug) {
-	acc[slug] = Object.assign({}, FALLBACK_PROVIDERS[slug], SERVER_PROVIDERS[slug] || {});
-	return acc;
-}, {});
-
-/**
- * Normalize an endpoint for comparison (same rule as the server's
- * untrailingslashit).
- *
- * @param {string} url API base URL.
- * @return {string} URL without a trailing slash.
- */
 function normalizeUrl(url) {
 	return String(url || '').replace(/\/+$/, '');
-}
-
-/**
- * Match a stored endpoint back to a known provider so the select reflects the
- * saved configuration. An unrecognised or blank endpoint is treated as Custom
- * (keeping the URL field usable).
- *
- * @param {string} url API base URL.
- * @return {string} Provider slug.
- */
-function detectProvider(url) {
-	var normalized = normalizeUrl(url);
-	var slugs = Object.keys(PROVIDERS);
-
-	for (var i = 0; i < slugs.length; i++) {
-		var def = PROVIDERS[slugs[i]];
-		if (def.url && normalizeUrl(def.url) === normalized) {
-			return slugs[i];
-		}
-	}
-
-	return 'custom';
-}
-
-/**
- * Apply a provider choice to the settings form.
- *
- * @param {Function} updateSetting Settings setter from the parent.
- * @param {Object}   formSettings  Current form values.
- * @param {Event}    event         Change event of the provider select.
- */
-function handleProviderChange(updateSetting, formSettings, event) {
-	var next = event.target.value;
-	var def = PROVIDERS[next] || {};
-
-	// Named providers own their endpoint; Custom keeps the URL editable so a
-	// previous provider's endpoint cannot be saved by accident.
-	if (def.url) {
-		updateSetting('api_url', def.url);
-	} else if (detectProvider(formSettings.api_url) !== 'custom') {
-		updateSetting('api_url', '');
-	}
-
-	// A typed key belongs to the provider it was entered for.
-	if (formSettings.api_key) {
-		updateSetting('api_key', '');
-	}
-
-	// A model id is provider-specific. Use the new provider's default whenever
-	// it has one: keeping the previous provider's model (e.g. a GPT id on
-	// Anthropic) would make every request fail.
-	if (def.model) {
-		updateSetting('model', def.model);
-	}
 }
 
 /**
@@ -246,11 +112,6 @@ export function renderSettingsPanel(props) {
 	var saveMsg = props.saveMsg;
 	var testResult = props.testResult;
 
-	// Derived from the endpoint, so it always reflects what would actually be
-	// saved. A blank or unknown endpoint reads as "Custom".
-	var providerSlug = detectProvider(formSettings.api_url);
-	var providerDef = PROVIDERS[providerSlug] || PROVIDERS.custom;
-
 	// The API key itself is never exposed to the browser; the server only
 	// reports whether one is saved. A stored key belongs to the endpoint it
 	// was saved with, so the "key is saved" hint only applies while that
@@ -277,7 +138,7 @@ export function renderSettingsPanel(props) {
 	var keyHelp;
 
 	if (!!data.hasApiKey && !keyApplies) {
-		keyHelp = __('A key is saved for a different API URL. Enter a key for the selected provider \u2014 saving removes the old one.', 'siphon-store-analytics-for-woocommerce');
+		keyHelp = __('A key is saved for a different API URL. Enter a key for the configured endpoint; saving removes the old one.', 'siphon-store-analytics-for-woocommerce');
 	} else if (hasKey && !formSettings.api_key) {
 		keyHelp = __('A key is already saved. Type a new one to replace it, or leave blank to keep the current key.', 'siphon-store-analytics-for-woocommerce');
 	} else {
@@ -313,14 +174,14 @@ export function renderSettingsPanel(props) {
 
 	if (tempMode === 'always') {
 		tempModeHelp = usesCore
-			? __('The temperature above is always sent. Only useful for a model you know accepts it: current OpenAI reasoning models reject any value, so a rejected request is retried once without it (Test Connection tells you when that happened).', 'siphon-store-analytics-for-woocommerce')
+			? __('The temperature above is always sent. Only use this for a model known to accept it; unsupported values are retried once without temperature.', 'siphon-store-analytics-for-woocommerce')
 			: __('The temperature above is always sent, even for models the plugin does not recognise. If the provider rejects it, the request is retried once without it.', 'siphon-store-analytics-for-woocommerce');
 	} else if (tempMode === 'never') {
 		tempModeHelp = __('No temperature is ever sent and the provider\u2019s own default is used. The safe choice for reasoning models and for providers that do not document support.', 'siphon-store-analytics-for-woocommerce');
 	} else {
 		tempModeHelp = usesCore
 			? __('Not sent through the WordPress AI Client: requesting a temperature removes every model that does not advertise support for it, which includes all current reasoning models. Choose "Always" only for a model known to accept it.', 'siphon-store-analytics-for-woocommerce')
-			: __('Sent only to models known to accept it. Reasoning models (o-series, GPT-5/6, DeepSeek, Claude thinking) get the provider default instead.', 'siphon-store-analytics-for-woocommerce');
+			: __('Sent only to models known to accept it. Models with reasoning capabilities use the endpoint default instead.', 'siphon-store-analytics-for-woocommerce');
 	}
 
 	var backendHelp;
@@ -350,7 +211,7 @@ export function renderSettingsPanel(props) {
 				__('AI Provider', 'siphon-store-analytics-for-woocommerce')
 			),
 			el('div', { className: 'silc-wia-settings-section-desc' },
-				__('Choose which AI service powers your insights. OpenAI-compatible providers and Claude (Anthropic) are supported.', 'siphon-store-analytics-for-woocommerce')
+				__('Use the WordPress AI Client or configure a custom endpoint, including a local service or third-party API.', 'siphon-store-analytics-for-woocommerce')
 			),
 
 			// Backend: WordPress AI Client vs. a key saved in this plugin.
@@ -364,38 +225,15 @@ export function renderSettingsPanel(props) {
 				}, backendOptions)
 			),
 
-			// Provider
-			usesCore ? null : el(SettingsField, {
-				label: __('Provider', 'siphon-store-analytics-for-woocommerce'),
-				help: __('Pick a provider to fill in its API URL and default model, or choose Custom to enter any other endpoint.', 'siphon-store-analytics-for-woocommerce'),
-			},
-				el('select', {
-					value: providerSlug,
-					onChange: function (e) { handleProviderChange(updateSetting, formSettings, e); },
-				},
-					Object.keys(PROVIDERS).map(function (slug) {
-						// Provider names are trademarks; only "Custom" is translated.
-						return el('option', { key: slug, value: slug },
-							slug === 'custom'
-								? __('Custom', 'siphon-store-analytics-for-woocommerce')
-								: PROVIDERS[slug].label
-						);
-					})
-				)
-			),
-
 			// API URL
 			usesCore ? null : el(SettingsField, {
 				label: __('API URL', 'siphon-store-analytics-for-woocommerce'),
-				help: (providerDef.url
-					? __('Filled in from the provider you selected. Edit it only if you use a proxy or gateway.', 'siphon-store-analytics-for-woocommerce')
-					: __('The address of your AI provider\u2019s API, for example http://localhost:11434/v1 for Ollama.', 'siphon-store-analytics-for-woocommerce'))
-					+ ' ' + __('HTTPS is required unless the endpoint is on this machine or your local network.', 'siphon-store-analytics-for-woocommerce'),
+				help: __('Enter the custom API base URL, or a complete /chat/completions or /messages endpoint. HTTPS is required unless the endpoint is on this machine or your local network.', 'siphon-store-analytics-for-woocommerce'),
 			},
 				el('input', {
 					type: 'url',
 					value: formSettings.api_url,
-					placeholder: providerDef.url || 'https://api.example.com/v1',
+					placeholder: 'https://example.com/v1',
 					onChange: function (e) { updateSetting('api_url', e.target.value); },
 				})
 			),
@@ -405,19 +243,13 @@ export function renderSettingsPanel(props) {
 			el(SettingsField, {
 				label: __('Model', 'siphon-store-analytics-for-woocommerce'),
 				help: usesCore
-					? __('Preferred model id. WordPress uses it when the provider connected under Settings \u2192 Connectors offers that model, and otherwise picks one itself \u2014 so a wrong id never breaks a request. Leave it empty to always let WordPress choose.', 'siphon-store-analytics-for-woocommerce')
-					: __('The model id exactly as your provider lists it.', 'siphon-store-analytics-for-woocommerce')
-						+ (providerDef.model
-							? ' ' + (
-								/* translators: 1: provider (brand) name, 2: default model id. */
-								sprintf(__('The default for %1$s is %2$s.', 'siphon-store-analytics-for-woocommerce'), providerDef.label, providerDef.model)
-							)
-							: ''),
+					? __('Preferred model id. WordPress uses it when the connected service offers that model, and otherwise picks one itself. Leave it empty to let WordPress choose.', 'siphon-store-analytics-for-woocommerce')
+					: __('Enter the model id required by your custom API endpoint.', 'siphon-store-analytics-for-woocommerce'),
 			},
 				el('input', {
 					type: 'text',
 					value: formSettings.model,
-					placeholder: usesCore ? __('Leave empty to let WordPress choose', 'siphon-store-analytics-for-woocommerce') : providerDef.model,
+					placeholder: usesCore ? __('Leave empty to let WordPress choose', 'siphon-store-analytics-for-woocommerce') : '',
 					onChange: function (e) { updateSetting('model', e.target.value); },
 				})
 			),
@@ -445,33 +277,13 @@ export function renderSettingsPanel(props) {
 					value: formSettings.api_key,
 					placeholder: hasKey
 						? __('API key is saved \u2014 enter new one to replace', 'siphon-store-analytics-for-woocommerce')
-						: (providerDef.keyPlaceholder || 'sk-...'),
+						: __('API key', 'siphon-store-analytics-for-woocommerce'),
 					onChange: function (e) { updateSetting('api_key', e.target.value); },
 					autoComplete: 'off',
 				}),
 				hasKey && !formSettings.api_key
 					? el('div', { className: 'has-key-indicator' }, '\u2713 ', __('API key is saved and active.', 'siphon-store-analytics-for-woocommerce'))
-					: null,
-				// Link to get a key
-				el('div', { className: 'silc-wia-settings-key-links' },
-					el('a', {
-						href: 'https://platform.openai.com/api-keys',
-						target: '_blank',
-						rel: 'noopener noreferrer',
-					}, __('Get an OpenAI API key \u2197', 'siphon-store-analytics-for-woocommerce')),
-					' \u00B7 ',
-					el('a', {
-						href: 'https://docs.anthropic.com/en/docs/api-keys',
-						target: '_blank',
-						rel: 'noopener noreferrer',
-					}, __('Anthropic \u2197', 'siphon-store-analytics-for-woocommerce')),
-					' \u00B7 ',
-					el('a', {
-						href: 'https://platform.deepseek.com/api_keys',
-						target: '_blank',
-						rel: 'noopener noreferrer',
-					}, __('DeepSeek \u2197', 'siphon-store-analytics-for-woocommerce')),
-				)
+					: null
 			),
 		),
 

@@ -145,7 +145,7 @@ class SILC_WIA_Woo_Schema {
 			return (bool) \Automattic\WooCommerce\Utilities\FeaturesUtil::feature_is_enabled( 'analytics' );
 		}
 
-		if ( apply_filters( 'woocommerce_admin_disabled', false ) ) {
+		if ( apply_filters( 'woocommerce_admin_disabled', false ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook; using the official hook for backward compatibility.
 			return false;
 		}
 
