@@ -276,6 +276,7 @@ class SILC_WIA_Ajax {
 
 		// A non-string field (insight[], sql[]) must be rejected before it
 		// reaches a string function, which would throw a TypeError on PHP 8.
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- A JSON envelope cannot be run through a text sanitizer without corrupting it; it is decoded and validated field by field in SILC_WIA_Insights::execute_query().
 		$envelope = isset( $_POST['insight'] ) && is_string( $_POST['insight'] ) ? wp_unslash( $_POST['insight'] ) : '';
 
 		if ( '' === $envelope ) {
