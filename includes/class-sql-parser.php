@@ -198,8 +198,8 @@ class SILC_WIA_SQL_Parser {
 				throw new SILC_WIA_SQL_Parse_Exception(
 					sprintf(
 						/* translators: %s: the unexpected SQL token */
-						__( 'Unsupported SQL near "%s".', 'siphon-store-analytics-for-woocommerce' ),
-						$this->describe_token( $this->peek() )
+						esc_html__( 'Unsupported SQL near "%s".', 'siphon-store-analytics-for-woocommerce' ),
+						esc_html($this->describe_token( $this->peek() ))
 					)
 				);
 			}
@@ -208,7 +208,7 @@ class SILC_WIA_SQL_Parser {
 				throw new SILC_WIA_SQL_Parse_Exception(
 					sprintf(
 						/* translators: %s: SQL example of the required clause */
-						__( 'The query must end with a top-level "%s" clause.', 'siphon-store-analytics-for-woocommerce' ),
+						esc_html__( 'The query must end with a top-level "%s" clause.', 'siphon-store-analytics-for-woocommerce' ),
 						'LIMIT %d'
 					)
 				);
@@ -288,22 +288,22 @@ class SILC_WIA_SQL_Parser {
 			}
 
 			if ( '/' === $char && '*' === $next ) {
-				throw new SILC_WIA_SQL_Parse_Exception( __( 'SQL comments are not supported.', 'siphon-store-analytics-for-woocommerce' ) );
+				throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'SQL comments are not supported.', 'siphon-store-analytics-for-woocommerce' ) );
 			}
 
 			if ( '#' === $char ) {
-				throw new SILC_WIA_SQL_Parse_Exception( __( 'SQL comments are not supported.', 'siphon-store-analytics-for-woocommerce' ) );
+				throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'SQL comments are not supported.', 'siphon-store-analytics-for-woocommerce' ) );
 			}
 
 			if ( '-' === $char && '-' === $next ) {
-				throw new SILC_WIA_SQL_Parse_Exception( __( 'SQL comments are not supported.', 'siphon-store-analytics-for-woocommerce' ) );
+				throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'SQL comments are not supported.', 'siphon-store-analytics-for-woocommerce' ) );
 			}
 
 			if ( "'" === $char || '"' === $char ) {
 				throw new SILC_WIA_SQL_Parse_Exception(
 					sprintf(
 						/* translators: %s: the placeholder syntax to use instead of a literal */
-						__( 'String literals are not allowed in a query template. Use a %s parameter instead.', 'siphon-store-analytics-for-woocommerce' ),
+						esc_html__( 'String literals are not allowed in a query template. Use a %s parameter instead.', 'siphon-store-analytics-for-woocommerce' ),
 						'%s'
 					)
 				);
@@ -313,14 +313,14 @@ class SILC_WIA_SQL_Parser {
 				$end = strpos( $template, '`', $index + 1 );
 
 				if ( false === $end ) {
-					throw new SILC_WIA_SQL_Parse_Exception( __( 'Unterminated quoted identifier.', 'siphon-store-analytics-for-woocommerce' ) );
+					throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'Unterminated quoted identifier.', 'siphon-store-analytics-for-woocommerce' ) );
 				}
 
 				$value = substr( $template, $index + 1, $end - $index - 1 );
 
 				if ( '' === $value || ! preg_match( '/^[A-Za-z0-9_$]+$/', $value ) ) {
 					throw new SILC_WIA_SQL_Parse_Exception(
-						__( 'Unsupported quoted identifier.', 'siphon-store-analytics-for-woocommerce' )
+						esc_html__( 'Unsupported quoted identifier.', 'siphon-store-analytics-for-woocommerce' )
 					);
 				}
 
@@ -361,8 +361,8 @@ class SILC_WIA_SQL_Parser {
 				throw new SILC_WIA_SQL_Parse_Exception(
 					sprintf(
 						/* translators: 1: the unsupported placeholder specifier, 2: literal %s, 3: literal %d */
-						__( 'Unsupported placeholder "%1$s". Only %2$s, %3$s and a literal percent sign are allowed.', 'siphon-store-analytics-for-woocommerce' ),
-						'' === $next ? ' ' : $next,
+						esc_html__( 'Unsupported placeholder "%1$s". Only %2$s, %3$s and a literal percent sign are allowed.', 'siphon-store-analytics-for-woocommerce' ),
+						esc_html('' === $next ? ' ' : $next),
 						'%s',
 						'%d'
 					)
@@ -371,7 +371,7 @@ class SILC_WIA_SQL_Parser {
 
 			if ( preg_match( '/[0-9]/', $char ) ) {
 				if ( ! preg_match( '/\G[0-9]+(?:\.[0-9]+)?/', $template, $matches, 0, $index ) ) {
-					throw new SILC_WIA_SQL_Parse_Exception( __( 'Malformed numeric literal.', 'siphon-store-analytics-for-woocommerce' ) );
+					throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'Malformed numeric literal.', 'siphon-store-analytics-for-woocommerce' ) );
 				}
 
 				$number = $matches[0];
@@ -380,7 +380,7 @@ class SILC_WIA_SQL_Parser {
 				// 0x1f, 1e10, 12abc: forms a naive numeric read would
 				// misrepresent, so they are refused rather than guessed at.
 				if ( $index < $length && preg_match( '/[A-Za-z0-9_.$]/', $template[ $index ] ) ) {
-					throw new SILC_WIA_SQL_Parse_Exception( __( 'Malformed numeric literal.', 'siphon-store-analytics-for-woocommerce' ) );
+					throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'Malformed numeric literal.', 'siphon-store-analytics-for-woocommerce' ) );
 				}
 
 				$this->tokens[] = array(
@@ -401,8 +401,8 @@ class SILC_WIA_SQL_Parser {
 					throw new SILC_WIA_SQL_Parse_Exception(
 						sprintf(
 							/* translators: %s: forbidden SQL keyword */
-							__( 'Query contains a forbidden keyword: %s', 'siphon-store-analytics-for-woocommerce' ),
-							$upper
+							esc_html__( 'Query contains a forbidden keyword: %s', 'siphon-store-analytics-for-woocommerce' ),
+							esc_html($upper)
 						)
 					);
 				}
@@ -423,7 +423,7 @@ class SILC_WIA_SQL_Parser {
 				// select-list check, which only sees one clause at a time.
 				if ( '*' === $char && $this->ends_with_qualifier() ) {
 					throw new SILC_WIA_SQL_Parse_Exception(
-						__( 'Wildcard columns (alias.*) are not allowed; list the columns explicitly.', 'siphon-store-analytics-for-woocommerce' )
+						esc_html__( 'Wildcard columns (alias.*) are not allowed; list the columns explicitly.', 'siphon-store-analytics-for-woocommerce' )
 					);
 				}
 
@@ -436,14 +436,14 @@ class SILC_WIA_SQL_Parser {
 			}
 
 			if ( ';' === $char ) {
-				throw new SILC_WIA_SQL_Parse_Exception( __( 'Multi-statement queries are not allowed.', 'siphon-store-analytics-for-woocommerce' ) );
+				throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'Multi-statement queries are not allowed.', 'siphon-store-analytics-for-woocommerce' ) );
 			}
 
 			throw new SILC_WIA_SQL_Parse_Exception(
 				sprintf(
 					/* translators: %s: the unsupported character */
-					__( 'Unsupported character "%s" in query.', 'siphon-store-analytics-for-woocommerce' ),
-					$char
+					esc_html__( 'Unsupported character "%s" in query.', 'siphon-store-analytics-for-woocommerce' ),
+					esc_html($char)
 				)
 			);
 		}
@@ -467,8 +467,8 @@ class SILC_WIA_SQL_Parser {
 			throw new SILC_WIA_SQL_Parse_Exception(
 				sprintf(
 					/* translators: %s: forbidden SQL keyword */
-					__( 'Query contains a forbidden keyword: %s', 'siphon-store-analytics-for-woocommerce' ),
-					$upper
+					esc_html__( 'Query contains a forbidden keyword: %s', 'siphon-store-analytics-for-woocommerce' ),
+					esc_html($upper)
 				)
 			);
 		}
@@ -517,7 +517,7 @@ class SILC_WIA_SQL_Parser {
 				throw new SILC_WIA_SQL_Parse_Exception(
 					sprintf(
 						/* translators: %s: SQL example of the required clause */
-						__( 'The row limit must use an integer placeholder, for example "%s".', 'siphon-store-analytics-for-woocommerce' ),
+						esc_html__( 'The row limit must use an integer placeholder, for example "%s".', 'siphon-store-analytics-for-woocommerce' ),
 						'LIMIT %d'
 					)
 				);
@@ -526,7 +526,7 @@ class SILC_WIA_SQL_Parser {
 			$this->advance();
 
 			if ( $this->is_punct( ',' ) || $this->is_word( 'OFFSET' ) ) {
-				throw new SILC_WIA_SQL_Parse_Exception( __( 'LIMIT offsets are not supported.', 'siphon-store-analytics-for-woocommerce' ) );
+				throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'LIMIT offsets are not supported.', 'siphon-store-analytics-for-woocommerce' ) );
 			}
 
 			if ( $top_level ) {
@@ -536,7 +536,7 @@ class SILC_WIA_SQL_Parser {
 			throw new SILC_WIA_SQL_Parse_Exception(
 				sprintf(
 						/* translators: %s: SQL example of the required clause */
-						__( 'The query must end with a top-level "%s" clause.', 'siphon-store-analytics-for-woocommerce' ),
+						esc_html__( 'The query must end with a top-level "%s" clause.', 'siphon-store-analytics-for-woocommerce' ),
 						'LIMIT %d'
 					)
 			);
@@ -556,14 +556,14 @@ class SILC_WIA_SQL_Parser {
 		$this->expect_word( 'WITH' );
 
 		if ( $this->is_word( 'RECURSIVE' ) ) {
-			throw new SILC_WIA_SQL_Parse_Exception( __( 'Recursive CTEs are not supported.', 'siphon-store-analytics-for-woocommerce' ) );
+			throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'Recursive CTEs are not supported.', 'siphon-store-analytics-for-woocommerce' ) );
 		}
 
 		do {
 			$name = $this->next();
 
 			if ( ! $this->is_name_token( $name ) ) {
-				throw new SILC_WIA_SQL_Parse_Exception( __( 'Expected a CTE name.', 'siphon-store-analytics-for-woocommerce' ) );
+				throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'Expected a CTE name.', 'siphon-store-analytics-for-woocommerce' ) );
 			}
 
 			if ( $this->is_punct( '(' ) ) {
@@ -573,7 +573,7 @@ class SILC_WIA_SQL_Parser {
 					$column = $this->next();
 
 					if ( ! $this->is_name_token( $column ) ) {
-						throw new SILC_WIA_SQL_Parse_Exception( __( 'Expected a CTE column name.', 'siphon-store-analytics-for-woocommerce' ) );
+						throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'Expected a CTE column name.', 'siphon-store-analytics-for-woocommerce' ) );
 					}
 				} while ( $this->match_punct( ',' ) );
 
@@ -668,7 +668,7 @@ class SILC_WIA_SQL_Parser {
 						$column = $this->next();
 
 						if ( ! $this->is_name_token( $column ) ) {
-							throw new SILC_WIA_SQL_Parse_Exception( __( 'Expected a column name after USING.', 'siphon-store-analytics-for-woocommerce' ) );
+							throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'Expected a column name after USING.', 'siphon-store-analytics-for-woocommerce' ) );
 						}
 					} while ( $this->match_punct( ',' ) );
 
@@ -694,7 +694,7 @@ class SILC_WIA_SQL_Parser {
 			$token = $this->peek();
 
 			if ( self::T_WORD !== $token['type'] || ! in_array( $token['upper'], self::JOIN_WORDS, true ) || $guard > 2 ) {
-				throw new SILC_WIA_SQL_Parse_Exception( __( 'Unsupported join syntax.', 'siphon-store-analytics-for-woocommerce' ) );
+				throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'Unsupported join syntax.', 'siphon-store-analytics-for-woocommerce' ) );
 			}
 
 			$this->advance();
@@ -714,7 +714,7 @@ class SILC_WIA_SQL_Parser {
 			$this->advance();
 
 			if ( ! $this->is_word( 'SELECT' ) && ! $this->is_word( 'WITH' ) ) {
-				throw new SILC_WIA_SQL_Parse_Exception( __( 'Parenthesized table references are not supported.', 'siphon-store-analytics-for-woocommerce' ) );
+				throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'Parenthesized table references are not supported.', 'siphon-store-analytics-for-woocommerce' ) );
 			}
 
 			$this->parse_statement( false );
@@ -727,11 +727,11 @@ class SILC_WIA_SQL_Parser {
 		$name = $this->next();
 
 		if ( ! $this->is_name_token( $name ) ) {
-			throw new SILC_WIA_SQL_Parse_Exception( __( 'Expected a table name.', 'siphon-store-analytics-for-woocommerce' ) );
+			throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'Expected a table name.', 'siphon-store-analytics-for-woocommerce' ) );
 		}
 
 		if ( $this->is_punct( '.' ) ) {
-			throw new SILC_WIA_SQL_Parse_Exception( __( 'Schema-qualified table names are not supported.', 'siphon-store-analytics-for-woocommerce' ) );
+			throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'Schema-qualified table names are not supported.', 'siphon-store-analytics-for-woocommerce' ) );
 		}
 
 		$this->record_table( $name['value'] );
@@ -750,7 +750,7 @@ class SILC_WIA_SQL_Parser {
 			$alias = $this->next();
 
 			if ( ! $this->is_name_token( $alias ) ) {
-				throw new SILC_WIA_SQL_Parse_Exception( __( 'Expected a table alias.', 'siphon-store-analytics-for-woocommerce' ) );
+				throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'Expected a table alias.', 'siphon-store-analytics-for-woocommerce' ) );
 			}
 
 			return;
@@ -765,7 +765,7 @@ class SILC_WIA_SQL_Parser {
 		}
 
 		if ( $required ) {
-			throw new SILC_WIA_SQL_Parse_Exception( __( 'A derived table must have an alias.', 'siphon-store-analytics-for-woocommerce' ) );
+			throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'A derived table must have an alias.', 'siphon-store-analytics-for-woocommerce' ) );
 		}
 	}
 
@@ -791,8 +791,8 @@ class SILC_WIA_SQL_Parser {
 		throw new SILC_WIA_SQL_Parse_Exception(
 			sprintf(
 				/* translators: %s: table name */
-				__( 'Unauthorized table reference: %s', 'siphon-store-analytics-for-woocommerce' ),
-				$name
+				esc_html__( 'Unauthorized table reference: %s', 'siphon-store-analytics-for-woocommerce' ),
+				esc_html($name)
 			)
 		);
 	}
@@ -873,13 +873,13 @@ class SILC_WIA_SQL_Parser {
 	private function check_select_items( array $items ): void {
 		foreach ( $items as $item ) {
 			if ( empty( $item ) ) {
-				throw new SILC_WIA_SQL_Parse_Exception( __( 'Empty select list item.', 'siphon-store-analytics-for-woocommerce' ) );
+				throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'Empty select list item.', 'siphon-store-analytics-for-woocommerce' ) );
 			}
 
 			$first = $item[0];
 
 			if ( self::T_PUNCT === $first['type'] && '*' === $first['value'] ) {
-				throw new SILC_WIA_SQL_Parse_Exception( __( 'Wildcard projections (SELECT *) are not allowed; list the columns explicitly.', 'siphon-store-analytics-for-woocommerce' ) );
+				throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'Wildcard projections (SELECT *) are not allowed; list the columns explicitly.', 'siphon-store-analytics-for-woocommerce' ) );
 			}
 
 			$count = count( $item );
@@ -894,7 +894,7 @@ class SILC_WIA_SQL_Parser {
 				$previous = $item[ $i - 1 ];
 
 				if ( self::T_PUNCT === $previous['type'] && '.' === $previous['value'] ) {
-					throw new SILC_WIA_SQL_Parse_Exception( __( 'Wildcard columns (alias.*) are not allowed; list the columns explicitly.', 'siphon-store-analytics-for-woocommerce' ) );
+					throw new SILC_WIA_SQL_Parse_Exception( esc_html__( 'Wildcard columns (alias.*) are not allowed; list the columns explicitly.', 'siphon-store-analytics-for-woocommerce' ) );
 				}
 			}
 		}
@@ -1040,9 +1040,9 @@ class SILC_WIA_SQL_Parser {
 			throw new SILC_WIA_SQL_Parse_Exception(
 				sprintf(
 					/* translators: 1: expected token, 2: the token that was found */
-					__( 'Expected "%1$s" but found "%2$s".', 'siphon-store-analytics-for-woocommerce' ),
-					$keyword,
-					$this->describe_token( $this->peek() )
+					esc_html__( 'Expected "%1$s" but found "%2$s".', 'siphon-store-analytics-for-woocommerce' ),
+					esc_html($keyword),
+					esc_html($this->describe_token( $this->peek() ))
 				)
 			);
 		}
@@ -1075,9 +1075,9 @@ class SILC_WIA_SQL_Parser {
 			throw new SILC_WIA_SQL_Parse_Exception(
 				sprintf(
 					/* translators: 1: expected token, 2: the token that was found */
-					__( 'Expected "%1$s" but found "%2$s".', 'siphon-store-analytics-for-woocommerce' ),
-					$value,
-					$this->describe_token( $this->peek() )
+					esc_html__( 'Expected "%1$s" but found "%2$s".', 'siphon-store-analytics-for-woocommerce' ),
+					esc_html($value),
+					esc_html($this->describe_token( $this->peek() ))
 				)
 			);
 		}
