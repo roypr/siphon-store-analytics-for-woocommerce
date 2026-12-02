@@ -2,6 +2,9 @@
 
 All notable changes to Siphon Store Analytics for WooCommerce will be documented in this file.
 
+## [3.4.0]
+- AI provider presets removed
+
 ## [3.3.0] — Nov 2026
 
 - **Identity change** — Plugin identity changed from Store Insights for WooCommerce to Siphon Store Analytics for WooCommerce
